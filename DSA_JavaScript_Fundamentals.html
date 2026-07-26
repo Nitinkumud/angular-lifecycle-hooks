@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA with JavaScript – Fundamentals (Namaste DSA)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
+    #deck { width: 100vw; height: 100vh; position: relative; }
+    .slide {
+      display: none; flex-direction: column; justify-content: flex-start;
+      padding: 40px 56px 76px; width: 100%; height: 100%;
+      overflow-y: auto; gap: 14px; animation: fadeIn .35s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .slide-header {
+      display: flex; align-items: center; gap: 12px;
+      border-bottom: 2px solid #21262d; padding-bottom: 11px; flex-shrink: 0;
+    }
+    .topic-badge {
+      background: #0a4a7c; color: #58a6ff; font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px;
+      border-radius: 20px; white-space: nowrap;
+    }
+    .topic-badge.green  { background: #0f3520; color: #3fb950; }
+    .topic-badge.purple { background: #2a1a3e; color: #d2a8ff; }
+    .topic-badge.orange { background: #3a1800; color: #f97316; }
+    .topic-badge.red    { background: #3a1010; color: #f85149; }
+    .topic-badge.yellow { background: #2e2200; color: #e3b341; }
+    .topic-badge.cyan   { background: #0a2e2e; color: #39d0d8; }
+    .topic-badge.pink   { background: #2e0a1e; color: #ff6eb4; }
+    h1 { font-size: 25px; font-weight: 700; color: #58a6ff; }
+    h2 { font-size: 18px; font-weight: 600; color: #ffa657; margin-bottom: 4px; }
+    h3 { font-size: 13.5px; font-weight: 600; color: #ffa657; margin-bottom: 3px; }
+
+    .title-slide {
+      justify-content: center; align-items: center; text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, #001830 0%, #0d1117 70%);
+    }
+    .title-slide h1 { font-size: 44px; margin-bottom: 10px; color: #58a6ff; }
+    .title-slide .subtitle { font-size: 15.5px; color: #8b949e; max-width: 740px; line-height: 1.7; }
+    .logo { font-size: 62px; margin-bottom: 14px; }
+    .topic-chips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 18px; }
+    .chip { background: #161b22; border: 1px solid #30363d; border-radius: 20px; padding: 5px 13px; font-size: 12px; color: #8b949e; }
+    .chip.hot { border-color: #1f6feb; color: #58a6ff; background: #0d2040; }
+
+    .content { flex: 1; display: flex; flex-direction: column; gap: 13px; }
+    .two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .four-col  { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 9px; padding: 13px 15px; }
+    .card.accent-red    { border-left: 4px solid #f85149; }
+    .card.accent-blue   { border-left: 4px solid #1f6feb; }
+    .card.accent-green  { border-left: 4px solid #3fb950; }
+    .card.accent-orange { border-left: 4px solid #f97316; }
+    .card.accent-purple { border-left: 4px solid #d2a8ff; }
+    .card.accent-yellow { border-left: 4px solid #e3b341; }
+    .card.accent-cyan   { border-left: 4px solid #39d0d8; }
+    .card.accent-pink   { border-left: 4px solid #ff6eb4; }
+
+    p  { font-size: 13px; line-height: 1.75; color: #c9d1d9; }
+    li { font-size: 12.5px; line-height: 1.85; color: #c9d1d9; margin-left: 16px; }
+    ul { padding-left: 4px; }
+    strong { color: #f0f6fc; }
+    code { font-family: 'Consolas', monospace; font-size: 11.5px; background: #1c2128; color: #79c0ff; padding: 2px 6px; border-radius: 4px; }
+
+    .code-block { background: #1c2128; border: 1px solid #30363d; border-radius: 8px; padding: 13px 16px; overflow-x: auto; flex-shrink: 0; max-height: 300px; }
+    .code-block pre { font-family: 'Consolas', monospace; font-size: 12px; line-height: 1.7; color: #e6edf3; white-space: pre; margin: 0; }
+    .code-label { font-size: 10px; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+    .kw  { color: #ff7b72; }
+    .fn  { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .num { color: #79c0ff; }
+    .cmt { color: #8b949e; font-style: italic; }
+    .var { color: #ffa657; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #161b22; color: #d2a8ff; text-align: left; padding: 7px 11px; border-bottom: 2px solid #30363d; font-weight: 600; }
+    td { padding: 6px 11px; border-bottom: 1px solid #21262d; color: #c9d1d9; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 11px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+    .badge-red    { background: #3a1818; color: #f85149; }
+    .badge-green  { background: #1a3c1a; color: #3fb950; }
+    .badge-blue   { background: #0d2340; color: #58a6ff; }
+    .badge-orange { background: #3a1800; color: #f97316; }
+
+    .flow { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 8px 0; flex-wrap: wrap; row-gap: 8px; }
+    .fb { display: flex; flex-direction: column; align-items: center; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 7px 13px; font-size: 11px; white-space: nowrap; flex-shrink: 0; gap: 2px; }
+    .fb .fn2 { font-weight: 700; font-size: 12px; }
+    .fb .fs  { font-size: 10px; color: #8b949e; }
+    .fb.c1 { border-color: #1f6feb; color: #79c0ff; }
+    .fb.c2 { border-color: #f97316; color: #ffa657; }
+    .fb.c3 { border-color: #3fb950; color: #56d364; }
+    .fb.c4 { border-color: #d2a8ff; color: #d2a8ff; }
+    .fb.c5 { border-color: #39d0d8; color: #39d0d8; }
+    .fa { color: #484f58; font-size: 20px; padding: 0 6px; flex-shrink: 0; }
+
+    .tip-box  { background: #1c2a1c; border: 1px solid #3fb950; border-left: 4px solid #3fb950; border-radius: 8px; padding: 9px 13px; }
+    .tip-box  .tip-hdr  { font-size: 10.5px; font-weight: 700; color: #3fb950; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .warn-box { background: #2a1a00; border: 1px solid #e3b341; border-left: 4px solid #e3b341; border-radius: 8px; padding: 9px 13px; }
+    .warn-box .warn-hdr { font-size: 10.5px; font-weight: 700; color: #e3b341; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .new-box  { background: #0d2340; border: 1px solid #58a6ff; border-left: 4px solid #58a6ff; border-radius: 8px; padding: 9px 13px; }
+    .new-box  .new-hdr  { font-size: 10.5px; font-weight: 700; color: #58a6ff; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .err-box  { background: #2a0d0d; border: 1px solid #f85149; border-left: 4px solid #f85149; border-radius: 8px; padding: 9px 13px; }
+    .err-box  .err-hdr  { font-size: 10.5px; font-weight: 700; color: #f85149; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .mem-box  { background: #1e1a2e; border: 1px solid #d2a8ff; border-left: 4px solid #d2a8ff; border-radius: 8px; padding: 9px 13px; }
+    .mem-box  .mem-hdr  { font-size: 10.5px; font-weight: 700; color: #d2a8ff; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+
+    .tip-box p,  .tip-box li  { font-size: 12px; color: #c9d1d9; }
+    .warn-box p, .warn-box li { font-size: 12px; color: #c9d1d9; }
+    .new-box p,  .new-box li  { font-size: 12px; color: #c9d1d9; }
+    .err-box p,  .err-box li  { font-size: 12px; color: #c9d1d9; }
+    .mem-box p,  .mem-box li  { font-size: 12px; color: #c9d1d9; }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .metric-card { background: #161b22; border: 1px solid #30363d; border-radius: 9px; padding: 14px; text-align: center; }
+    .metric-num  { font-size: 30px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+    .metric-lbl  { font-size: 11px; color: #8b949e; }
+    .metric-sub  { font-size: 10px; color: #484f58; margin-top: 3px; }
+
+    #nav {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 16px;
+      background: #161b22cc; backdrop-filter: blur(8px);
+      border: 1px solid #30363d; border-radius: 40px; padding: 9px 22px; z-index: 1000;
+    }
+    #nav button { background: none; border: none; color: #8b949e; cursor: pointer; font-size: 20px; padding: 4px 8px; border-radius: 6px; transition: color .2s, background .2s; }
+    #nav button:hover:not(:disabled) { color: #e6edf3; background: #21262d; }
+    #nav button:disabled { opacity: 0.3; cursor: default; }
+    #counter { font-size: 13px; color: #8b949e; min-width: 64px; text-align: center; }
+    #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: #1f6feb; transition: width .3s ease; z-index: 999; }
+    #hint { position: fixed; bottom: 20px; right: 24px; font-size: 11px; color: #484f58; }
+    .slide::-webkit-scrollbar { width: 6px; }
+    .slide::-webkit-scrollbar-track { background: transparent; }
+    .slide::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="progress-bar"></div>
+<div id="deck">
+
+<!-- SLIDE 0 — TITLE -->
+<div class="slide title-slide active" id="s0">
+  <div class="logo">📊</div>
+  <h1>DSA with JavaScript</h1>
+  <p class="subtitle">
+    Comprehensive fundamentals mastery: Functions, Conditionals, Loops, Problem-Solving Patterns,
+    <br/>Complexity Analysis, and Interview-Ready Pattern Recognition.
+    <br/><br/>From Namaste DSA Course · <strong>namastedev.com/learn/namaste-dsa</strong>
+  </p>
+  <div class="topic-chips">
+    <span class="chip hot">Functions & Scope</span>
+    <span class="chip hot">Conditionals (If-Else)</span>
+    <span class="chip hot">Loops (For & While)</span>
+    <span class="chip">Array Problems</span>
+    <span class="chip">Pattern Generation</span>
+    <span class="chip">Complexity Analysis</span>
+    <span class="chip">Problem-Solving Mindset</span>
+    <span class="chip">10+ YRS Experience</span>
+  </div>
+</div>
+
+<!-- SLIDE 1 — OVERVIEW -->
+<div class="slide" id="s1">
+  <div class="slide-header">
+    <span class="topic-badge">Introduction</span>
+    <h1>DSA Learning Journey — Overview</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">What We're Building</div>
+      <p>As a <strong>10+ year experienced developer</strong>, you're not learning syntax — you're building <strong>algorithmic thinking</strong>. DSA isn't about coding speed; it's about making smart choices that scale systems and solve complex problems elegantly.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="card accent-blue">
+        <h3>🎯 This Course (Fundamentals)</h3>
+        <ul>
+          <li>Core problem-solving patterns</li>
+          <li>Functions & scope mastery</li>
+          <li>Conditional logic patterns</li>
+          <li>Loop optimizations</li>
+          <li>Complexity analysis (O notation)</li>
+          <li>Real interview questions</li>
+        </ul>
+      </div>
+      <div class="card accent-purple">
+        <h3>🚀 Your Advantage</h3>
+        <ul>
+          <li>10+ years system design thinking</li>
+          <li>Production debugging experience</li>
+          <li>Deep understanding of trade-offs</li>
+          <li>Pattern recognition from experience</li>
+          <li>Ready for senior-level DSA questions</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <div class="tip-hdr">Key Mindset Shift</div>
+      <p>Don't memorize solutions. Learn to <strong>recognize patterns</strong>, break problems into sub-problems, analyze trade-offs (time vs space), and know when to optimize.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 2 — FUNCTIONS -->
+<div class="slide" id="s2">
+  <div class="slide-header">
+    <span class="topic-badge">Core</span>
+    <h1>Functions — Reusable Building Blocks</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Definition</div>
+      <p><strong>Functions</strong> are reusable blocks of code designed to perform specific tasks. In DSA, functions are <em>essential</em> for modular problem-solving, abstraction, and recursion.</p>
+    </div>
+
+    <h2>Function Declaration Methods</h2>
+    <div class="three-col">
+      <div class="card accent-blue">
+        <h3>📝 Function Declaration</h3>
+        <div class="code-block"><pre><span class="kw">function</span> <span class="fn">add</span>(a, b) {
+  <span class="kw">return</span> a + b;
+}
+<span class="fn">add</span>(<span class="num">5</span>, <span class="num">3</span>); <span class="cmt">// 8</span></pre></div>
+      </div>
+      <div class="card accent-green">
+        <h3>⚡ Arrow Function</h3>
+        <div class="code-block"><pre><span class="kw">const</span> <span class="var">multiply</span> = 
+  (x, y) => x * y;
+
+<span class="var">multiply</span>(<span class="num">4</span>, <span class="num">5</span>); 
+<span class="cmt">// 20</span></pre></div>
+      </div>
+      <div class="card accent-orange">
+        <h3>🔄 Expression</h3>
+        <div class="code-block"><pre><span class="kw">const</span> <span class="var">square</span> = 
+  <span class="kw">function</span>(n) {
+    <span class="kw">return</span> n * n;
+  };
+<span class="var">square</span>(<span class="num">6</span>); 
+<span class="cmt">// 36</span></pre></div>
+      </div>
+    </div>
+
+    <h2>Function Scope & Closure</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">outer</span>() {
+  <span class="kw">let</span> <span class="var">count</span> = <span class="num">0</span>;
+  
+  <span class="kw">function</span> <span class="fn">inner</span>() {
+    <span class="var">count</span>++; <span class="cmt">// closure: accesses outer scope</span>
+    <span class="kw">return</span> <span class="var">count</span>;
+  }
+  
+  <span class="kw">return</span> <span class="fn">inner</span>;
+}
+
+<span class="kw">const</span> <span class="var">counter</span> = <span class="fn">outer</span>();
+<span class="var">counter</span>(); <span class="cmt">// 1</span>
+<span class="var">counter</span>(); <span class="cmt">// 2</span></pre></div>
+
+    <div class="mem-box">
+      <div class="mem-hdr">Key Insight</div>
+      <p><strong>Parameters:</strong> Data IN | <strong>Return:</strong> Data OUT. Always know your function's "contract" — what goes in, what comes out.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 3 — RECURSION -->
+<div class="slide" id="s3">
+  <div class="slide-header">
+    <span class="topic-badge green">Advanced</span>
+    <h1>Recursion — Functions Calling Themselves</h1>
+  </div>
+  <div class="content">
+    <div class="tip-box">
+      <div class="tip-hdr">Recursion Mantra</div>
+      <p><strong>Every recursive function needs:</strong> (1) Base Case — when to stop, (2) Recursive Case — simplify problem, (3) Trust — believe it works.</p>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <h2>Factorial Example</h2>
+        <div class="code-block"><pre><span class="cmt">// f(5) = 5×4×3×2×1</span>
+<span class="kw">function</span> <span class="fn">factorial</span>(n) {
+  <span class="kw">if</span> (n === <span class="num">0</span> || n === <span class="num">1</span>) 
+    <span class="kw">return</span> <span class="num">1</span>;
+  
+  <span class="kw">return</span> n * 
+    <span class="fn">factorial</span>(n - <span class="num">1</span>);
+}
+
+<span class="fn">factorial</span>(<span class="num">5</span>); 
+<span class="cmt">// 120</span></pre></div>
+
+        <div class="warn-box">
+          <div class="warn-hdr">Stack Overflow Risk</div>
+          <p>If base case never runs, recursion is infinite → stack overflow. Always ensure recursion approaches base case.</p>
+        </div>
+      </div>
+      <div>
+        <h2>Call Stack Visualization</h2>
+        <div class="code-block"><pre><span class="cmt">factorial(3)</span>
+├─ 3 * factorial(2)
+   ├─ 2 * factorial(1)
+      ├─ [Base] return 1
+      ├─ return 2 * 1
+   ├─ return 3 * 2</pre></div>
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-num" style="color:#58a6ff;">O(n)</div>
+            <div class="metric-lbl">Time</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-num" style="color:#f97316;">O(n)</div>
+            <div class="metric-lbl">Space</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4 — CONDITIONALS -->
+<div class="slide" id="s4">
+  <div class="slide-header">
+    <span class="topic-badge orange">Logic</span>
+    <h1>Conditionals — If, Else, Switch</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Conditionals Control Flow</div>
+      <p>Conditionals let your code make <strong>decisions</strong> based on conditions. Essential for handling edge cases and different input scenarios.</p>
+    </div>
+
+    <h2>If-Else Pattern</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">checkVote</span>(age) {
+  <span class="kw">if</span> (age >= <span class="num">18</span>) {
+    console.<span class="fn">log</span>(<span class="str">"✅ Eligible"</span>);
+  } <span class="kw">else</span> {
+    console.<span class="fn">log</span>(<span class="str">"❌ Not eligible"</span>);
+  }
+}
+
+<span class="fn">checkVote</span>(<span class="num">20</span>); 
+<span class="cmt">// ✅ Eligible</span></pre></div>
+
+    <div class="two-col">
+      <div>
+        <h2>Ternary (Shorthand)</h2>
+        <div class="code-block"><pre><span class="cmt">// cond ? valueIfTrue : valueIfFalse</span>
+
+<span class="kw">const</span> <span class="var">status</span> = 
+  age >= <span class="num">18</span> 
+    ? <span class="str">"Adult"</span> 
+    : <span class="str">"Minor"</span>;
+
+console.<span class="fn">log</span>(<span class="var">status</span>);</pre></div>
+      </div>
+      <div>
+        <h2>Switch Statement</h2>
+        <div class="code-block"><pre><span class="kw">function</span> <span class="fn">getDayName</span>(day) {
+  <span class="kw">switch</span>(day) {
+    <span class="kw">case</span> <span class="num">1</span>: 
+      <span class="kw">return</span> <span class="str">"Mon"</span>;
+    <span class="kw">case</span> <span class="num">2</span>: 
+      <span class="kw">return</span> <span class="str">"Tue"</span>;
+    <span class="kw">default</span>: 
+      <span class="kw">return</span> <span class="str">"?"</span>;
+  }
+}</pre></div>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <div class="tip-hdr">DSA Tip</div>
+      <p>Always test edge cases: n = 0, negative numbers, null, empty arrays. Conditionals handle these gracefully.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5 — FOR LOOPS -->
+<div class="slide" id="s5">
+  <div class="slide-header">
+    <span class="topic-badge cyan">Iteration</span>
+    <h1>For Loops — Predictable Iteration</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">For Loop Usage</div>
+      <p>For loops are used when you <strong>know exactly how many iterations</strong> you need. Perfect for array processing, pattern generation, and fixed-range problems.</p>
+    </div>
+
+    <h2>For Loop Anatomy</h2>
+    <div class="code-block"><pre><span class="cmt">// for (init; condition; increment)</span>
+
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < <span class="num">5</span>; i++) {
+  console.<span class="fn">log</span>(i); 
+  <span class="cmt">// 0, 1, 2, 3, 4</span>
+}
+
+<span class="cmt">// Breakdown: i=0 check(0<5)✓ log(0) i++</span>
+<span class="cmt">// i=1 check(1<5)✓ log(1) i++ ... stops at i=5</span></pre></div>
+
+    <h2>Common Patterns</h2>
+    <div class="four-col">
+      <div class="card accent-blue">
+        <h3>Ascending</h3>
+        <div class="code-block"><pre><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">1</span>; 
+     i <= <span class="num">5</span>; i++) {
+  console.<span class="fn">log</span>(i);
+}
+<span class="cmt">// 1,2,3,4,5</span></pre></div>
+      </div>
+      <div class="card accent-green">
+        <h3>Descending</h3>
+        <div class="code-block"><pre><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">5</span>; 
+     i >= <span class="num">1</span>; i--) {
+  console.<span class="fn">log</span>(i);
+}
+<span class="cmt">// 5,4,3,2,1</span></pre></div>
+      </div>
+      <div class="card accent-orange">
+        <h3>Step by 2</h3>
+        <div class="code-block"><pre><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; 
+     i < <span class="num">10</span>; i += <span class="num">2</span>) {
+  console.<span class="fn">log</span>(i);
+}
+<span class="cmt">// 0,2,4,6,8</span></pre></div>
+      </div>
+      <div class="card accent-purple">
+        <h3>Array Loop</h3>
+        <div class="code-block"><pre><span class="kw">let</span> arr = [<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>];
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; 
+     i < arr.length; i++) {
+  console.<span class="fn">log</span>(arr[i]);
+}</pre></div>
+      </div>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-num" style="color:#3fb950;">O(n)</div>
+        <div class="metric-lbl">Time</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#f97316;">O(1)</div>
+        <div class="metric-lbl">Space</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 6 — NESTED LOOPS -->
+<div class="slide" id="s6">
+  <div class="slide-header">
+    <span class="topic-badge yellow">Advanced</span>
+    <h1>Nested Loops — Complexity Explained</h1>
+  </div>
+  <div class="content">
+    <div class="warn-box">
+      <div class="warn-hdr">Complexity Warning</div>
+      <p>Nested loops multiply complexity. Loop inside loop = <strong>O(n²)</strong>. Triple nested = <strong>O(n³)</strong>. Always analyze before implementing.</p>
+    </div>
+
+    <h2>Nested Loop Example: Star Square</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">printSquare</span>(n) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n; i++) {
+    <span class="kw">let</span> row = <span class="str">""</span>;
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j < n; j++) {
+      row += <span class="str">"* "</span>;  <span class="cmt">// n × n = n²</span>
+    }
+    console.<span class="fn">log</span>(row);
+  }
+}
+
+<span class="fn">printSquare</span>(<span class="num">4</span>);
+<span class="cmt">// * * * *</span>
+<span class="cmt">// * * * *</span>
+<span class="cmt">// * * * *</span>
+<span class="cmt">// * * * *</span></pre></div>
+
+    <h2>Complexity Comparison</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Loop Structure</th>
+          <th>Complexity</th>
+          <th>Ops (n=5)</th>
+          <th>Use Case</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>for (i = 0; i < n)</code></td>
+          <td style="color:#3fb950;">O(n)</td>
+          <td>5</td>
+          <td>Array traversal</td>
+        </tr>
+        <tr>
+          <td><code>for...for nested</code></td>
+          <td style="color:#ffa657;">O(n²)</td>
+          <td>25</td>
+          <td>Matrix, pairs</td>
+        </tr>
+        <tr>
+          <td><code>triple for</code></td>
+          <td style="color:#f85149;">O(n³)</td>
+          <td>125</td>
+          <td>Rarely</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box">
+      <div class="tip-hdr">Senior Developer Insight</div>
+      <p>Always ask: <strong>"Can I optimize?"</strong> An O(n²) that times out isn't elegant. Think two-pointer, binary search, or hash map before defaulting to nested loops.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 7 — WHILE LOOPS -->
+<div class="slide" id="s7">
+  <div class="slide-header">
+    <span class="topic-badge red">Iteration</span>
+    <h1>While Loops — Unknown Iteration Count</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">When to Use While</div>
+      <p>Use <strong>while loops</strong> when you <strong>don't know how many iterations</strong> you need. Perfect for user input, searching, and algorithms where stopping condition is dynamic.</p>
+    </div>
+
+    <h2>While Loop Syntax</h2>
+    <div class="code-block"><pre><span class="kw">while</span> (condition) {
+  <span class="cmt">// code runs as long as true</span>
+  <span class="cmt">// MUST update condition!</span>
+}
+
+<span class="kw">let</span> i = <span class="num">1</span>;
+<span class="kw">while</span> (i <= <span class="num">5</span>) {
+  console.<span class="fn">log</span>(i); 
+  <span class="cmt">// 1, 2, 3, 4, 5</span>
+  i++; <span class="cmt">// increment!</span>
+}</pre></div>
+
+    <div class="two-col">
+      <div>
+        <h2>Digit Sum</h2>
+        <div class="code-block"><pre><span class="cmt">// 123 → 1+2+3 = 6</span>
+<span class="kw">function</span> <span class="fn">digitSum</span>(n) {
+  <span class="kw">let</span> sum = <span class="num">0</span>;
+  <span class="kw">while</span> (n > <span class="num">0</span>) {
+    sum += n % <span class="num">10</span>;
+    n = Math.<span class="fn">floor</span>(
+      n / <span class="num">10</span>
+    );
+  }
+  <span class="kw">return</span> sum;
+}
+
+<span class="fn">digitSum</span>(<span class="num">123</span>); 
+<span class="cmt">// 6</span></pre></div>
+      </div>
+      <div>
+        <h2>Until Condition Met</h2>
+        <div class="code-block"><pre><span class="cmt">// Loop until valid</span>
+<span class="kw">function</span> <span class="fn">getAge</span>() {
+  <span class="kw">let</span> age;
+  <span class="kw">while</span> (
+    age === undefined || 
+    age < <span class="num">0</span>
+  ) {
+    age = 
+      prompt(<span class="str">"Enter:"</span>);
+  }
+  <span class="kw">return</span> age;
+}
+
+<span class="cmt">// Loops until valid age</span></pre></div>
+      </div>
+    </div>
+
+    <div class="err-box">
+      <div class="err-hdr">⚠️ Infinite Loop Danger</div>
+      <p>If you forget to update loop condition, it runs forever. Always ensure the while condition will eventually be false.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 8 — PROBLEM 1 SUM -->
+<div class="slide" id="s8">
+  <div class="slide-header">
+    <span class="topic-badge">Problem 1</span>
+    <h1>Sum of Two Integers</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Problem Statement</div>
+      <p>Write a function that <strong>accepts two numbers</strong> and <strong>returns their sum</strong>. Tests understanding of parameters, return values, and basic arithmetic.</p>
+    </div>
+
+    <h2>Approach</h2>
+    <div class="three-col">
+      <div class="card accent-blue">
+        <h3>Step 1</h3>
+        <p>Define function with two parameters</p>
+      </div>
+      <div class="card accent-green">
+        <h3>Step 2</h3>
+        <p>Use <code>+</code> operator to add</p>
+      </div>
+      <div class="card accent-orange">
+        <h3>Step 3</h3>
+        <p>Return the result</p>
+      </div>
+    </div>
+
+    <h2>Solution</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">sumOfTwo</span>(a, b) {
+  <span class="kw">return</span> a + b;
+}
+
+<span class="cmt">// Test cases</span>
+console.<span class="fn">log</span>(<span class="fn">sumOfTwo</span>(<span class="num">5</span>, <span class="num">3</span>));
+<span class="cmt">// ✅ 8</span>
+console.<span class="fn">log</span>(<span class="fn">sumOfTwo</span>(<span class="num">10</span>, <span class="num">20</span>));
+<span class="cmt">// ✅ 30</span>
+console.<span class="fn">log</span>(<span class="fn">sumOfTwo</span>(<span class="num">-5</span>, <span class="num">5</span>));
+<span class="cmt">// ✅ 0 (edge: negatives)</span></pre></div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-num" style="color:#3fb950;">O(1)</div>
+        <div class="metric-lbl">Time</div>
+        <div class="metric-sub">1 operation</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#f97316;">O(1)</div>
+        <div class="metric-lbl">Space</div>
+        <div class="metric-sub">Constant</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#58a6ff;">⭐⭐</div>
+        <div class="metric-lbl">Difficulty</div>
+        <div class="metric-sub">Foundation</div>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <div class="tip-hdr">Learning Point</div>
+      <p>Test edge cases: negatives, zero, large numbers. Every problem should have tests and complexity analysis.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 9 — PROBLEM 2 SQUARE -->
+<div class="slide" id="s9">
+  <div class="slide-header">
+    <span class="topic-badge">Problem 2</span>
+    <h1>Square of a Number</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Problem Statement</div>
+      <p>Write a function that <strong>accepts an integer and returns its square</strong>. Use <strong>manual multiplication (a × a)</strong>, not built-in functions. Tests fundamental operations.</p>
+    </div>
+
+    <h2>Key Concepts</h2>
+    <div class="two-col">
+      <div class="card accent-blue">
+        <h3>🔢 Square Math</h3>
+        <ul>
+          <li>Square = number × number</li>
+          <li>Example: 5² = 25</li>
+          <li>Negative: (-3)² = 9</li>
+          <li>Zero: 0² = 0</li>
+        </ul>
+      </div>
+      <div class="card accent-purple">
+        <h3>✅ Manual Multiplication</h3>
+        <ul>
+          <li>Use <code>a * a</code> not <code>Math.pow()</code></li>
+          <li>Shows DSA mindset</li>
+          <li>More efficient</li>
+          <li>Understand mechanics</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Solution</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">square</span>(x) {
+  <span class="kw">return</span> x * x;
+}
+
+console.<span class="fn">log</span>(<span class="fn">square</span>(<span class="num">5</span>));
+<span class="cmt">// 25</span>
+console.<span class="fn">log</span>(<span class="fn">square</span>(<span class="num">-3</span>));
+<span class="cmt">// 9</span>
+console.<span class="fn">log</span>(<span class="fn">square</span>(<span class="num">0</span>));
+<span class="cmt">// 0</span></pre></div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-num" style="color:#3fb950;">O(1)</div>
+        <div class="metric-lbl">Time</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#f97316;">O(1)</div>
+        <div class="metric-lbl">Space</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#58a6ff;">⭐⭐</div>
+        <div class="metric-lbl">Difficulty</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 10 — PROBLEM 3 VOTING -->
+<div class="slide" id="s10">
+  <div class="slide-header">
+    <span class="topic-badge green">Problem 3</span>
+    <h1>Voting Eligibility Check</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Problem Statement</div>
+      <p>Write a program that <strong>accepts an age and checks voting eligibility</strong>. Person is eligible if age ≥ 18. Tests <strong>conditional logic</strong> and <strong>edge cases</strong>.</p>
+    </div>
+
+    <h2>Logic Flow</h2>
+    <div class="flow">
+      <div class="fb c1"><span class="fn2">Input Age</span><span class="fs">Accept</span></div>
+      <span class="fa">→</span>
+      <div class="fb c2"><span class="fn2">Check</span><span class="fs">Age ≥ 18?</span></div>
+      <span class="fa">→</span>
+      <div class="fb c3"><span class="fn2">Decide</span><span class="fs">Yes/No</span></div>
+      <span class="fa">→</span>
+      <div class="fb c4"><span class="fn2">Output</span><span class="fs">Message</span></div>
+    </div>
+
+    <h2>Implementation</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">checkVote</span>(age) {
+  <span class="kw">if</span> (age >= <span class="num">18</span>) {
+    <span class="kw">return</span> <span class="str">"✅ Eligible"</span>;
+  } <span class="kw">else</span> {
+    <span class="kw">return</span> <span class="str">"❌ Not eligible"</span>;
+  }
+}
+
+<span class="cmt">// Test cases</span>
+console.<span class="fn">log</span>(<span class="fn">checkVote</span>(<span class="num">20</span>)); 
+<span class="cmt">// ✅ Eligible</span>
+console.<span class="fn">log</span>(<span class="fn">checkVote</span>(<span class="num">18</span>)); 
+<span class="cmt">// ✅ Boundary</span>
+console.<span class="fn">log</span>(<span class="fn">checkVote</span>(<span class="num">17</span>)); 
+<span class="cmt">// ❌ Not eligible</span></pre></div>
+
+    <h2>Ternary Version</h2>
+    <div class="code-block"><pre><span class="kw">const</span> <span class="var">checkEligibility</span> = 
+  age => age >= <span class="num">18</span> 
+    ? <span class="str">"✅ Eligible"</span> 
+    : <span class="str">"❌ Not"</span>;</pre></div>
+
+    <div class="warn-box">
+      <div class="warn-hdr">Edge Cases</div>
+      <p>Test: age = 18 (exact), age = 17 (just below), age = 0, negative age. Good code handles unexpected inputs.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 11 — PROBLEM 4 EVEN/ODD -->
+<div class="slide" id="s11">
+  <div class="slide-header">
+    <span class="topic-badge orange">Problem 4</span>
+    <h1>Even or Odd Number Check</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Problem Statement</div>
+      <p>Write a function that <strong>determines if a number is even or odd</strong>. Even = divisible by 2, Odd = remainder 1. Tests <strong>modulo operator</strong> and <strong>conditionals</strong>.</p>
+    </div>
+
+    <h2>Modulo Operator (%) — Key Concept</h2>
+    <div class="card accent-blue">
+      <h3>What is Modulo?</h3>
+      <p>Modulo returns the <strong>remainder after division</strong>. Essential for: checking divisibility, finding patterns, distributing into buckets (hash tables), digit manipulation.</p>
+      <div class="code-block"><pre><span class="num">10</span> % <span class="num">2</span> = <span class="num">0</span> → EVEN
+<span class="num">7</span> % <span class="num">2</span> = <span class="num">1</span> → ODD
+<span class="num">15</span> % <span class="num">3</span> = <span class="num">0</span> → Divisible by 3
+<span class="num">20</span> % <span class="num">7</span> = <span class="num">6</span> → Remainder 6</pre></div>
+    </div>
+
+    <h2>Solution</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">checkEvenOdd</span>(num) {
+  <span class="kw">if</span> (num % <span class="num">2</span> === <span class="num">0</span>) {
+    <span class="kw">return</span> <span class="str">"✅ Even"</span>;
+  } <span class="kw">else</span> {
+    <span class="kw">return</span> <span class="str">"❌ Odd"</span>;
+  }
+}
+
+<span class="cmt">// Test cases</span>
+console.<span class="fn">log</span>(<span class="fn">checkEvenOdd</span>(<span class="num">10</span>)); 
+<span class="cmt">// ✅ Even</span>
+console.<span class="fn">log</span>(<span class="fn">checkEvenOdd</span>(<span class="num">-3</span>)); 
+<span class="cmt">// ❌ Odd (negative)</span></pre></div>
+
+    <h2>One-Liner</h2>
+    <div class="code-block"><pre><span class="kw">const</span> <span class="var">check</span> = 
+  (n) => n % <span class="num">2</span> === <span class="num">0</span> 
+    ? <span class="str">"Even"</span> 
+    : <span class="str">"Odd"</span>;</pre></div>
+
+    <div class="mem-box">
+      <div class="mem-hdr">Modulo in DSA</div>
+      <p><strong>Remember:</strong> <code>n % 2</code> for even/odd, <code>n % 10</code> for last digit, <code>n % size</code> to map values into array bounds (hash table)</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 12 — PROBLEM 5 SECOND LARGEST -->
+<div class="slide" id="s12">
+  <div class="slide-header">
+    <span class="topic-badge yellow">Problem 5</span>
+    <h1>Second Largest Number in Array</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Problem Statement</div>
+      <p>Write a function that <strong>returns the second largest distinct number</strong> in an array. Tests <strong>array iteration</strong>, <strong>variable tracking</strong>, and <strong>edge handling</strong>.</p>
+    </div>
+
+    <h2>Strategy: Two-Variable Tracking</h2>
+    <div class="card accent-blue">
+      <h3>Approach</h3>
+      <p>Maintain <code>first</code> (largest) and <code>second</code> (second largest). Single pass through array. <strong>O(n) time, O(1) space</strong></p>
+    </div>
+
+    <h2>Solution</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">secondLargest</span>(arr) {
+  <span class="kw">if</span> (arr.length < <span class="num">2</span>) 
+    <span class="kw">return</span> <span class="str">"Need ≥2"</span>;
+
+  <span class="kw">let</span> first = -Infinity, 
+      second = -Infinity;
+
+  <span class="kw">for</span> (<span class="kw">let</span> num of arr) {
+    <span class="kw">if</span> (num > first) {
+      second = first;
+      first = num;
+    } <span class="kw">else</span> <span class="kw">if</span> (
+      num > second && 
+      num !== first
+    ) {
+      second = num;
+    }
+  }
+
+  <span class="kw">return</span> second === -Infinity 
+    ? <span class="str">"None"</span> : second;
+}
+
+<span class="fn">secondLargest</span>([<span class="num">5</span>,<span class="num">3</span>,<span class="num">5</span>,<span class="num">2</span>,<span class="num">7</span>]);
+<span class="cmt">// 5</span></pre></div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-num" style="color:#3fb950;">O(n)</div>
+        <div class="metric-lbl">Time</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#f97316;">O(1)</div>
+        <div class="metric-lbl">Space</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#58a6ff;">⭐⭐⭐</div>
+        <div class="metric-lbl">Difficulty</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 13 — STAR PATTERNS -->
+<div class="slide" id="s13">
+  <div class="slide-header">
+    <span class="topic-badge cyan">Patterns</span>
+    <h1>Star Patterns — Nested Loop Mastery</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Why Pattern Problems?</div>
+      <p>Pattern problems teach <strong>nested loop logic</strong>, <strong>string building</strong>, and <strong>spatial thinking</strong>. Every interview has pattern problems.</p>
+    </div>
+
+    <h2>Pattern 1: Square</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">square</span>(n) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n; i++) {
+    <span class="kw">let</span> row = <span class="str">""</span>;
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j < n; j++) {
+      row += <span class="str">"* "</span>;
+    }
+    console.<span class="fn">log</span>(row);
+  }
+}
+<span class="cmt">// * * * *</span>
+<span class="cmt">// * * * *</span></pre></div>
+
+    <h2>Pattern 2: Triangle</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">triangle</span>(n) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n; i++) {
+    <span class="kw">let</span> row = <span class="str">""</span>;
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j <= i; j++) {
+      row += <span class="str">"* "</span>;
+    }
+    console.<span class="fn">log</span>(row);
+  }
+}
+<span class="cmt">// *</span>
+<span class="cmt">// * *</span>
+<span class="cmt">// * * *</span></pre></div>
+
+    <h2>Pattern 3: Numbers</h2>
+    <div class="code-block"><pre><span class="kw">function</span> <span class="fn">numbers</span>(n) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">1</span>; i <= n; i++) {
+    <span class="kw">let</span> row = <span class="str">""</span>;
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">1</span>; j <= i; j++) {
+      row += j + <span class="str">" "</span>;
+    }
+    console.<span class="fn">log</span>(row);
+  }
+}
+<span class="cmt">// 1</span>
+<span class="cmt">// 1 2</span>
+<span class="cmt">// 1 2 3</span></pre></div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-num" style="color:#f85149;">O(n²)</div>
+        <div class="metric-lbl">Time</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:#ffa657;">O(n)</div>
+        <div class="metric-lbl">Space</div>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <div class="tip-hdr">Pattern Tips</div>
+      <p>Outer = rows, inner = per-row content. Change: <code>i</code>, <code>i+1</code>, <code>n-i</code> for different patterns. Practice: pyramid, reverse pyramid, diamond.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 14 — COMPLEXITY ANALYSIS -->
+<div class="slide" id="s14">
+  <div class="slide-header">
+    <span class="topic-badge purple">Critical</span>
+    <h1>Big O Notation — Complexity Analysis</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Why Complexity Matters</div>
+      <p>A slow algorithm breaks at scale. O(n²) works for 1000 items but fails for 1,000,000. Always analyze worst-case performance before coding.</p>
+    </div>
+
+    <h2>Common Complexities (Fast to Slow)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Notation</th>
+          <th>Name</th>
+          <th>Ops (n=1000)</th>
+          <th>Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background:#0a1e0a;">
+          <td style="color:#3fb950;"><strong>O(1)</strong></td>
+          <td>Constant</td>
+          <td style="color:#3fb950;">~1</td>
+          <td>Array access</td>
+        </tr>
+        <tr>
+          <td style="color:#56d364;"><strong>O(log n)</strong></td>
+          <td>Logarithmic</td>
+          <td style="color:#56d364;">~10</td>
+          <td>Binary search</td>
+        </tr>
+        <tr style="background:#0a1f1f;">
+          <td style="color:#39d0d8;"><strong>O(n)</strong></td>
+          <td>Linear</td>
+          <td style="color:#39d0d8;">~1,000</td>
+          <td>Loop array</td>
+        </tr>
+        <tr>
+          <td style="color:#ffa657;"><strong>O(n log n)</strong></td>
+          <td>Linearithmic</td>
+          <td style="color:#ffa657;">~10K</td>
+          <td>Merge sort</td>
+        </tr>
+        <tr style="background:#2a0d0d;">
+          <td style="color:#f85149;"><strong>O(n²)</strong></td>
+          <td>Quadratic</td>
+          <td style="color:#f85149;">~1M</td>
+          <td>Nested loops</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Analyzing Examples</h2>
+    <div class="code-block"><pre><span class="cmt">// O(1) — Constant</span>
+<span class="kw">let</span> first = arr[<span class="num">0</span>];
+
+<span class="cmt">// O(n) — Linear</span>
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n; i++) 
+  console.<span class="fn">log</span>(arr[i]);
+
+<span class="cmt">// O(n²) — Quadratic</span>
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n; i++)
+  <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j < n; j++)
+    console.<span class="fn">log</span>(i, j);</pre></div>
+
+    <div class="mem-box">
+      <div class="mem-hdr">Interview Rule of Thumb</div>
+      <p><strong>n ≤ 1K:</strong> O(n²) ok | <strong>n ≤ 100K:</strong> O(n log n) needed | <strong>n ≤ 1M+:</strong> O(n) or O(log n) required</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 15 — PROBLEM SOLVING FRAMEWORK -->
+<div class="slide" id="s15">
+  <div class="slide-header">
+    <span class="topic-badge">Strategy</span>
+    <h1>Problem-Solving Framework</h1>
+  </div>
+  <div class="content">
+    <div class="tip-box">
+      <div class="tip-hdr">Your 10+ Year Advantage</div>
+      <p>You've debugged production and designed systems. Apply that discipline to DSA: understand requirements, decompose, implement incrementally, test edge cases, optimize.</p>
+    </div>
+
+    <h2>7-Step Framework</h2>
+    <div class="flow" style="flex-direction:column; align-items:flex-start; gap:8px; padding:0;">
+      <div style="display:flex; gap:12px; align-items:center; width:100%;">
+        <span class="badge badge-blue">1</span>
+        <div><strong>Understand</strong> — Read carefully, ask clarifications, identify inputs/outputs/constraints</div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; width:100%;">
+        <span class="badge badge-green">2</span>
+        <div><strong>Identify Pattern</strong> — Have I seen this? Two-pointer? Search? Pattern recognition saves time</div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; width:100%;">
+        <span class="badge badge-orange">3</span>
+        <div><strong>Design Approach</strong> — Outline with pseudocode, think: functions, loops, conditionals</div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; width:100%;">
+        <span class="badge badge-yellow">4</span>
+        <div><strong>Implement Incrementally</strong> — Code step by step, test after each function</div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; width:100%;">
+        <span class="badge badge-cyan">5</span>
+        <div><strong>Test Edge Cases</strong> — Empty, single, negative, max values. Handle surprises</div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; width:100%;">
+        <span class="badge badge-blue">6</span>
+        <div><strong>Analyze Complexity</strong> — Time & Space? Optimize? Trade time for space?</div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; width:100%;">
+        <span class="badge badge-orange">7</span>
+        <div><strong>Refactor</strong> — Make readable, remove redundancy, add comments</div>
+      </div>
+    </div>
+
+    <div class="err-box">
+      <div class="err-hdr">Common Traps</div>
+      <ul>
+        <li>❌ Code without fully understanding the problem</li>
+        <li>❌ Not testing edge cases (empty, negatives, zeros)</li>
+        <li>❌ Choosing O(n²) when O(n) exists</li>
+        <li>❌ Off-by-one loop errors</li>
+        <li>❌ Poor variable naming</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 16 — ROADMAP -->
+<div class="slide" id="s16">
+  <div class="slide-header">
+    <span class="topic-badge green">Future</span>
+    <h1>Your DSA Learning Roadmap</h1>
+  </div>
+  <div class="content">
+    <div class="new-box">
+      <div class="new-hdr">Foundation ✅ Complete</div>
+      <p>You've mastered functions, conditionals, loops, and basic problems. You understand complexity and pattern thinking. <strong>Next: Build on this with real data structures and algorithms.</strong></p>
+    </div>
+
+    <h2>What's Coming (As You Progress)</h2>
+    <div class="three-col">
+      <div class="card accent-blue">
+        <h3>📚 Data Structures</h3>
+        <ul>
+          <li>Arrays & Strings</li>
+          <li>Linked Lists</li>
+          <li>Stacks & Queues</li>
+          <li>Hash Maps/Sets</li>
+          <li>Trees & Graphs</li>
+          <li>Heaps & Tries</li>
+        </ul>
+      </div>
+      <div class="card accent-green">
+        <h3>🔍 Algorithms</h3>
+        <ul>
+          <li>Binary Search</li>
+          <li>Sorting (Quick, Merge)</li>
+          <li>Recursion & Backtracking</li>
+          <li>Dynamic Programming</li>
+          <li>Greedy Algorithms</li>
+          <li>Bit Manipulation</li>
+        </ul>
+      </div>
+      <div class="card accent-orange">
+        <h3>💼 Interview Patterns</h3>
+        <ul>
+          <li>Two Pointers</li>
+          <li>Sliding Window</li>
+          <li>Fast & Slow Pointer</li>
+          <li>Merge Intervals</li>
+          <li>Top K Elements</li>
+          <li>Subsets</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mem-box">
+      <div class="mem-hdr">Why You'll Excel</div>
+      <p>As 10+ year developer, you understand systems, trade-offs, scalability. Most candidates only know syntax. You'll connect DSA to real production problems. That perspective is gold in senior interviews.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 17 — SUMMARY -->
+<div class="slide title-slide" id="s17">
+  <h1>Keep Learning! 🚀</h1>
+  <p style="font-size:18px; margin-top:20px; color:#c9d1d9;">Building the mindset of a great engineer.</p>
+  <p style="font-size:14px; color:#8b949e; margin-top:40px;">This presentation expands as you complete more topics.</p>
+  <div class="topic-chips" style="justify-content:center; margin-top:40px; gap:5px;">
+    <span class="chip hot">✓ Functions</span>
+    <span class="chip hot">✓ If-Else</span>
+    <span class="chip hot">✓ Loops</span>
+    <span class="chip">→ Arrays Next</span>
+  </div>
+</div>
+
+</div>
+
+<!-- Navigation -->
+<div id="nav">
+  <button id="prev-btn" onclick="previousSlide()" title="Previous">◀</button>
+  <div id="counter"><span id="current">1</span> / <span id="total">18</span></div>
+  <button id="next-btn" onclick="nextSlide()" title="Next">▶</button>
+</div>
+<div id="hint">Use ← → keys or click buttons</div>
+<div id="progress-bar"></div>
+
+<script>
+  let currentSlide = 0;
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  document.getElementById('total').textContent = totalSlides;
+
+  function showSlide(n) {
+    slides.forEach(s => s.classList.remove('active'));
+    if (n >= totalSlides) currentSlide = 0;
+    if (n < 0) currentSlide = totalSlides - 1;
+    slides[currentSlide].classList.add('active');
+    document.getElementById('current').textContent = currentSlide + 1;
+    document.getElementById('progress-bar').style.width = ((currentSlide + 1) / totalSlides * 100) + '%';
+  }
+
+  function nextSlide() { currentSlide++; showSlide(currentSlide); }
+  function previousSlide() { currentSlide--; showSlide(currentSlide); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') nextSlide();
+    if (e.key === 'ArrowLeft') previousSlide();
+  });
+
+  showSlide(0);
+</script>
+</body>
+</html>
