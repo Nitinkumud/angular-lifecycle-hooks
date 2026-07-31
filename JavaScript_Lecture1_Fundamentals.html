@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript – Lecture 1: Fundamentals</title>
+  <style>
+    /* ─────────────── Reset & Base ─────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+    }
+
+    /* ─────────────── Layout ─────────────── */
+    #deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 40px 60px 80px;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      gap: 16px;
+      animation: fadeIn .35s ease;
+    }
+    .slide.active { display: flex; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    /* ─────────────── Slide Header ─────────────── */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2px solid #21262d;
+      padding-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .topic-badge {
+      background: #1f6feb;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .topic-badge.orange { background: #d1642a; }
+    .topic-badge.green  { background: #2a8a4a; }
+    .topic-badge.purple { background: #7857c1; }
+    h1 { font-size: 28px; font-weight: 700; color: #58a6ff; }
+    h2 { font-size: 20px; font-weight: 600; color: #79c0ff; margin-bottom: 4px; }
+    h3 { font-size: 15px; font-weight: 600; color: #ffa657; margin-bottom: 4px; }
+
+    /* ─────────────── Title Slide ─────────────── */
+    .title-slide {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, #1a2d4a 0%, #0d1117 70%);
+    }
+    .title-slide h1 { font-size: 46px; margin-bottom: 10px; }
+    .lecture-num {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #f78166;
+      margin-bottom: 8px;
+    }
+    .title-slide .subtitle { font-size: 17px; color: #8b949e; max-width: 580px; line-height: 1.6; margin: 0 auto; }
+    .topic-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
+    .chip {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 13px;
+      color: #8b949e;
+    }
+    .duration-badge {
+      margin-top: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 30px;
+      padding: 8px 20px;
+      font-size: 14px;
+      color: #3fb950;
+      font-weight: 600;
+    }
+
+    /* ─────────────── Content Blocks ─────────────── */
+    .content { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .col-6-4 { display: grid; grid-template-columns: 6fr 4fr; gap: 18px; }
+    .col-4-6 { display: grid; grid-template-columns: 4fr 6fr; gap: 18px; }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card.accent-blue   { border-left: 4px solid #1f6feb; }
+    .card.accent-green  { border-left: 4px solid #3fb950; }
+    .card.accent-orange { border-left: 4px solid #f78166; }
+    .card.accent-purple { border-left: 4px solid #d2a8ff; }
+    .card.accent-yellow { border-left: 4px solid #e3b341; }
+    .card.accent-red    { border-left: 4px solid #f85149; }
+
+    p  { font-size: 14.5px; line-height: 1.7; color: #c9d1d9; }
+    li { font-size: 14px; line-height: 1.85; color: #c9d1d9; margin-left: 18px; }
+    ul { padding-left: 4px; }
+    strong { color: #f0f6fc; }
+    code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      background: #1c2128;
+      color: #79c0ff;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* ─────────────── Code Block ─────────────── */
+    .code-block {
+      background: #1c2128;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      position: relative;
+    }
+    .code-block pre {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #e6edf3;
+      white-space: pre;
+      margin: 0;
+    }
+    .code-label {
+      position: absolute;
+      top: 8px; right: 12px;
+      font-size: 10px;
+      color: #484f58;
+      letter-spacing: 1px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    /* Output block */
+    .output-block {
+      background: #0d1117;
+      border: 1px solid #3fb950;
+      border-left: 4px solid #3fb950;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .output-block .out-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #3fb950;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .output-block pre {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12.5px;
+      color: #3fb950;
+      line-height: 1.65;
+      margin: 0;
+      white-space: pre;
+    }
+
+    /* Syntax colours */
+    .kw  { color: #ff7b72; }
+    .fn  { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .num { color: #79c0ff; }
+    .cmt { color: #8b949e; font-style: italic; }
+    .var { color: #ffa657; }
+    .op  { color: #ff7b72; }
+    .bool { color: #79c0ff; }
+    .typ  { color: #3fb950; }
+
+    /* ─────────────── Table ─────────────── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: #161b22;
+      color: #58a6ff;
+      text-align: left;
+      padding: 9px 14px;
+      border-bottom: 2px solid #30363d;
+      font-weight: 600;
+    }
+    td { padding: 8px 14px; border-bottom: 1px solid #21262d; color: #c9d1d9; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #161b22; }
+
+    /* ─────────────── Tags ─────────────── */
+    .tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-yes    { background: #1a3c1a; color: #3fb950; }
+    .tag-no     { background: #3a1818; color: #f85149; }
+    .tag-warn   { background: #3a2e0e; color: #e3b341; }
+    .tag-blue   { background: #0d2a4a; color: #58a6ff; }
+
+    /* ─────────────── Agenda Slide ─────────────── */
+    .agenda-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .agenda-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .agenda-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: #1f6feb20;
+      border: 2px solid #1f6feb;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      color: #58a6ff;
+      flex-shrink: 0;
+    }
+    .agenda-text { flex: 1; }
+    .agenda-title { font-size: 14px; font-weight: 600; color: #e6edf3; }
+    .agenda-time  { font-size: 11px; color: #8b949e; margin-top: 2px; }
+
+    /* ─────────────── Flow boxes ─────────────── */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .flow-box {
+      background: #1c2128;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e6edf3;
+      text-align: center;
+    }
+    .flow-box.blue   { border-color: #1f6feb; color: #58a6ff; background: #0d2040; }
+    .flow-box.green  { border-color: #3fb950; color: #3fb950; background: #0d2a1a; }
+    .flow-box.orange { border-color: #f78166; color: #ffa657; background: #2d1a0d; }
+    .flow-box.purple { border-color: #d2a8ff; color: #d2a8ff; background: #1c1040; }
+    .flow-arrow { color: #484f58; font-size: 20px; }
+
+    /* ─────────────── Link card ─────────────── */
+    .link-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #161b22;
+      border: 1px solid #1f6feb;
+      border-radius: 10px;
+      padding: 14px 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: background .2s;
+    }
+    .link-card:hover { background: #1c2440; }
+    .link-icon { font-size: 28px; flex-shrink: 0; }
+    .link-text .link-title { font-size: 15px; font-weight: 600; color: #58a6ff; }
+    .link-text .link-desc  { font-size: 12.5px; color: #8b949e; margin-top: 2px; }
+
+    /* ─────────────── Callout ─────────────── */
+    .callout {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .callout-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+    .callout-body p { font-size: 14px; color: #c9d1d9; line-height: 1.65; }
+    .callout.warn  { border-left: 4px solid #e3b341; }
+    .callout.info  { border-left: 4px solid #1f6feb; }
+    .callout.good  { border-left: 4px solid #3fb950; }
+
+    /* ─────────────── Navigation ─────────────── */
+    #nav {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #161b22cc;
+      backdrop-filter: blur(8px);
+      border: 1px solid #30363d;
+      border-radius: 40px;
+      padding: 10px 24px;
+      z-index: 1000;
+    }
+    #nav button {
+      background: none;
+      border: none;
+      color: #8b949e;
+      cursor: pointer;
+      font-size: 20px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color .2s, background .2s;
+    }
+    #nav button:hover:not(:disabled) { color: #e6edf3; background: #21262d; }
+    #nav button:disabled { opacity: 0.3; cursor: default; }
+    #counter { font-size: 13px; color: #8b949e; min-width: 64px; text-align: center; }
+
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #1f6feb, #3fb950);
+      transition: width .3s ease;
+      z-index: 999;
+    }
+
+    #hint { position: fixed; bottom: 20px; right: 24px; font-size: 11px; color: #484f58; }
+    .slide-num { position: fixed; top: 16px; right: 20px; font-size: 11px; color: #484f58; z-index: 999; }
+
+    .slide::-webkit-scrollbar { width: 6px; }
+    .slide::-webkit-scrollbar-track { background: transparent; }
+    .slide::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="deck">
+
+<!-- ════════════════════════════════════════════
+     SLIDE 0 — TITLE
+════════════════════════════════════════════ -->
+<div class="slide title-slide active" id="s0">
+  <div class="lecture-num">&#9654; Lecture 1</div>
+  <h1>JavaScript Fundamentals</h1>
+  <p class="subtitle">Variables · Data Types · Operators · Conditionals · Loops · Code Execution</p>
+  <div class="topic-chips">
+    <span class="chip">What is JavaScript?</span>
+    <span class="chip">Runtime Environment</span>
+    <span class="chip">var / let / const</span>
+    <span class="chip">Data Types</span>
+    <span class="chip">typeof &amp; Coercion</span>
+    <span class="chip">Operators</span>
+    <span class="chip">if / else / switch</span>
+    <span class="chip">Loops</span>
+    <span class="chip">Call Stack</span>
+    <span class="chip">Hoisting</span>
+  </div>
+  <div class="duration-badge">&#9200; 2-Hour Lecture &nbsp;|&nbsp; Beginner → Foundation</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 1 — AGENDA
+════════════════════════════════════════════ -->
+<div class="slide" id="s1">
+  <div class="slide-header">
+    <span class="topic-badge">Agenda</span>
+    <h1>What We'll Cover Today</h1>
+  </div>
+  <div class="content">
+    <div class="agenda-grid">
+      <div class="agenda-item">
+        <div class="agenda-num">1</div>
+        <div class="agenda-text">
+          <div class="agenda-title">What is JavaScript?</div>
+          <div class="agenda-time">0:00 – 0:10 &nbsp;|&nbsp; 10 min</div>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num">2</div>
+        <div class="agenda-text">
+          <div class="agenda-title">JavaScript Runtime Environment</div>
+          <div class="agenda-time">0:10 – 0:20 &nbsp;|&nbsp; 10 min</div>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num">3</div>
+        <div class="agenda-text">
+          <div class="agenda-title">Variables — var, let, const</div>
+          <div class="agenda-time">0:20 – 0:40 &nbsp;|&nbsp; 20 min</div>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num">4</div>
+        <div class="agenda-text">
+          <div class="agenda-title">Data Types &amp; typeof</div>
+          <div class="agenda-time">0:40 – 1:00 &nbsp;|&nbsp; 20 min</div>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num">5</div>
+        <div class="agenda-text">
+          <div class="agenda-title">Operators &amp; Coercion</div>
+          <div class="agenda-time">1:00 – 1:20 &nbsp;|&nbsp; 20 min</div>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num">6</div>
+        <div class="agenda-text">
+          <div class="agenda-title">Conditionals (if / switch / ternary)</div>
+          <div class="agenda-time">1:20 – 1:40 &nbsp;|&nbsp; 20 min</div>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num">7</div>
+        <div class="agenda-text">
+          <div class="agenda-title">Loops (for / while / for…of)</div>
+          <div class="agenda-time">1:40 – 1:55 &nbsp;|&nbsp; 15 min</div>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num">8</div>
+        <div class="agenda-text">
+          <div class="agenda-title">Hoisting &amp; What's Next</div>
+          <div class="agenda-time">1:55 – 2:00 &nbsp;|&nbsp; 5 min</div>
+        </div>
+      </div>
+    </div>
+    <div class="callout info">
+      <span class="callout-icon">&#128161;</span>
+      <div class="callout-body">
+        <p>Each section includes <strong>live code examples with output</strong>. Ask questions anytime — understanding each concept before moving forward is the goal.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 2 — WHAT IS JAVASCRIPT?
+════════════════════════════════════════════ -->
+<div class="slide" id="s2">
+  <div class="slide-header">
+    <span class="topic-badge">01</span>
+    <h1>What is JavaScript?</h1>
+  </div>
+  <div class="content">
+    <div class="three-col">
+      <div class="card accent-blue">
+        <h3>&#127758; Born in the Browser</h3>
+        <p>Created by Brendan Eich in <strong>1995</strong> (in just 10 days!) to add interactivity to web pages. Originally called <em>Mocha</em>, then <em>LiveScript</em>, then <strong>JavaScript</strong>.</p>
+      </div>
+      <div class="card accent-green">
+        <h3>&#127381; Not Just the Browser</h3>
+        <p>With <strong>Node.js</strong> (2009), JS runs on servers too. Today it powers: websites, APIs, mobile apps (React Native), desktop apps (Electron), and more.</p>
+      </div>
+      <div class="card accent-orange">
+        <h3>&#9889; Key Characteristics</h3>
+        <ul>
+          <li>Interpreted / JIT compiled</li>
+          <li>Dynamically typed</li>
+          <li>Prototype-based OOP</li>
+          <li>Single-threaded + async via Event Loop</li>
+          <li>Standardised as <strong>ECMAScript</strong></li>
+        </ul>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="code-block">
+        <span class="code-label">JS</span>
+        <pre><span class="cmt">// JavaScript in the browser — manipulate HTML</span>
+<span class="kw">const</span> <span class="var">heading</span> = document.<span class="fn">querySelector</span>(<span class="str">'h1'</span>);
+heading.textContent = <span class="str">'Hello, JavaScript!'</span>;
+heading.style.color = <span class="str">'#58a6ff'</span>;
+
+<span class="cmt">// JavaScript on the server — Node.js</span>
+<span class="kw">const</span> <span class="var">http</span> = <span class="fn">require</span>(<span class="str">'http'</span>);
+http.<span class="fn">createServer</span>((req, res) => {
+  res.<span class="fn">end</span>(<span class="str">'Hello from Node!'</span>);
+}).<span class="fn">listen</span>(<span class="num">3000</span>);</pre>
+      </div>
+      <div class="card accent-purple">
+        <h3>&#128218; ECMAScript Versions</h3>
+        <table>
+          <tr><th>Version</th><th>Year</th><th>Key Feature</th></tr>
+          <tr><td>ES5</td><td>2009</td><td>strict mode, JSON</td></tr>
+          <tr><td>ES6 / ES2015</td><td>2015</td><td>let/const, arrow fns, classes</td></tr>
+          <tr><td>ES2017</td><td>2017</td><td>async / await</td></tr>
+          <tr><td>ES2022+</td><td>2022+</td><td>top-level await, class fields</td></tr>
+        </table>
+        <p style="margin-top:8px; font-size:12.5px; color:#8b949e">We teach <strong style="color:#e6edf3">ES6+</strong> — the modern standard.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 3 — RUNTIME ENVIRONMENT
+════════════════════════════════════════════ -->
+<div class="slide" id="s3">
+  <div class="slide-header">
+    <span class="topic-badge">02</span>
+    <h1>JavaScript Runtime Environment</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card accent-blue">
+          <h3>&#127381; JavaScript Engine</h3>
+          <p>Parses and executes your code. Chrome / Node uses <strong>V8</strong>. Firefox uses <strong>SpiderMonkey</strong>. It has two main parts:</p>
+          <ul style="margin-top:6px">
+            <li><strong>Memory Heap</strong> — where objects are stored</li>
+            <li><strong>Call Stack</strong> — tracks function execution</li>
+          </ul>
+        </div>
+        <div class="card accent-green">
+          <h3>&#127760; Web APIs (Browser)</h3>
+          <p>Provided by the browser, not the JS engine. Examples:</p>
+          <ul style="margin-top:4px">
+            <li><code>setTimeout</code>, <code>setInterval</code></li>
+            <li><code>fetch</code> (HTTP requests)</li>
+            <li><code>DOM</code> (document manipulation)</li>
+          </ul>
+        </div>
+        <div class="card accent-orange">
+          <h3>&#128260; Event Loop</h3>
+          <p>The event loop checks: if the <strong>Call Stack</strong> is empty, it moves the next task from the <strong>Callback Queue</strong> into the stack. This is how async code works!</p>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Execution order</span>
+          <pre><span class="cmt">// Watch the order of output!</span>
+console.<span class="fn">log</span>(<span class="str">'1 — Start'</span>);
+
+<span class="fn">setTimeout</span>(() => {
+  console.<span class="fn">log</span>(<span class="str">'3 — setTimeout (async)'</span>);
+}, <span class="num">0</span>);
+
+console.<span class="fn">log</span>(<span class="str">'2 — End'</span>);</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Console Output</div>
+          <pre>1 — Start
+2 — End
+3 — setTimeout (async)</pre>
+        </div>
+        <div class="callout warn">
+          <span class="callout-icon">&#9888;&#65039;</span>
+          <div class="callout-body">
+            <p><code>setTimeout(fn, 0)</code> does NOT run instantly — it is sent to the Web API, then the callback queue. The Call Stack must be empty first.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 4 — VARIABLES: var
+════════════════════════════════════════════ -->
+<div class="slide" id="s4">
+  <div class="slide-header">
+    <span class="topic-badge orange">03</span>
+    <h1>Variables — <code style="color:#ffa657">var</code></h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-orange">
+          <h3>How var works</h3>
+          <ul>
+            <li><strong>Function-scoped</strong> — not block-scoped</li>
+            <li><strong>Hoisted</strong> to top of function (initialised as <code>undefined</code>)</li>
+            <li>Can be <strong>re-declared</strong> in same scope</li>
+            <li>Can be <strong>updated</strong> anytime</li>
+            <li>Attaches to <code>window</code> in global scope</li>
+          </ul>
+        </div>
+        <div class="callout warn">
+          <span class="callout-icon">&#9888;&#65039;</span>
+          <div class="callout-body">
+            <p><code>var</code> was the only way to declare variables before ES6 (2015). Avoid it in modern code — use <code>let</code> or <code>const</code> instead.</p>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Function scope</span>
+          <pre><span class="kw">function</span> <span class="fn">demo</span>() {
+  <span class="kw">if</span> (<span class="bool">true</span>) {
+    <span class="kw">var</span> <span class="var">x</span> = <span class="num">10</span>; <span class="cmt">// var ignores the { } block!</span>
+  }
+  console.<span class="fn">log</span>(x); <span class="cmt">// 10 — accessible outside if block</span>
+}
+<span class="fn">demo</span>();</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>10</pre>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Hoisting with var</span>
+          <pre>console.<span class="fn">log</span>(name); <span class="cmt">// undefined (NOT an error!)</span>
+<span class="kw">var</span> <span class="var">name</span> = <span class="str">'Nitin'</span>;
+console.<span class="fn">log</span>(name); <span class="cmt">// Nitin</span>
+
+<span class="cmt">// JS internally converts above to:</span>
+<span class="kw">var</span> <span class="var">name</span>;            <span class="cmt">// hoisted to top</span>
+console.<span class="fn">log</span>(name); <span class="cmt">// undefined</span>
+<span class="var">name</span> = <span class="str">'Nitin'</span>;
+console.<span class="fn">log</span>(name);</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>undefined
+Nitin</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 5 — VARIABLES: let & const
+════════════════════════════════════════════ -->
+<div class="slide" id="s5">
+  <div class="slide-header">
+    <span class="topic-badge green">03</span>
+    <h1>Variables — <code style="color:#3fb950">let</code> &amp; <code style="color:#3fb950">const</code></h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">let — block scoped</span>
+          <pre><span class="kw">let</span> <span class="var">score</span> = <span class="num">0</span>;
+score = <span class="num">10</span>; <span class="cmt">// ✅ can be updated</span>
+
+<span class="kw">if</span> (<span class="bool">true</span>) {
+  <span class="kw">let</span> <span class="var">score</span> = <span class="num">99</span>; <span class="cmt">// different variable!</span>
+  console.<span class="fn">log</span>(score); <span class="cmt">// 99</span>
+}
+console.<span class="fn">log</span>(score); <span class="cmt">// 10</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>99
+10</pre>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Temporal Dead Zone (TDZ)</span>
+          <pre>console.<span class="fn">log</span>(age); <span class="cmt">// ReferenceError ❌</span>
+<span class="kw">let</span> <span class="var">age</span> = <span class="num">25</span>;  <span class="cmt">// let is hoisted but NOT initialised</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>ReferenceError: Cannot access 'age'
+before initialization</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">const — block scoped, immutable binding</span>
+          <pre><span class="kw">const</span> <span class="var">PI</span> = <span class="num">3.14159</span>;
+<span class="cmt">// PI = 3; ← TypeError: Assignment to constant</span>
+
+<span class="cmt">// ⚠️ const object: the REFERENCE is fixed</span>
+<span class="cmt">// but the object CONTENT can change!</span>
+<span class="kw">const</span> <span class="var">user</span> = { name: <span class="str">'Nitin'</span>, age: <span class="num">30</span> };
+<span class="var">user</span>.age = <span class="num">31</span>;  <span class="cmt">// ✅ OK — mutating property</span>
+console.<span class="fn">log</span>(user.age); <span class="cmt">// 31</span>
+
+<span class="cmt">// user = {}; ← TypeError ❌</span>
+
+<span class="cmt">// Same for arrays</span>
+<span class="kw">const</span> <span class="var">nums</span> = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>];
+<span class="var">nums</span>.<span class="fn">push</span>(<span class="num">4</span>);   <span class="cmt">// ✅ OK</span>
+console.<span class="fn">log</span>(nums); <span class="cmt">// [1, 2, 3, 4]</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>31
+[1, 2, 3, 4]</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 6 — var vs let vs const TABLE
+════════════════════════════════════════════ -->
+<div class="slide" id="s6">
+  <div class="slide-header">
+    <span class="topic-badge orange">03</span>
+    <h1>var vs let vs const — Quick Reference</h1>
+  </div>
+  <div class="content">
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th><code>var</code></th>
+            <th><code>let</code></th>
+            <th><code>const</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Introduced in</td>
+            <td>ES1 (1997)</td>
+            <td>ES6 (2015)</td>
+            <td>ES6 (2015)</td>
+          </tr>
+          <tr>
+            <td>Scope</td>
+            <td><span class="tag tag-warn">Function</span></td>
+            <td><span class="tag tag-yes">Block</span></td>
+            <td><span class="tag tag-yes">Block</span></td>
+          </tr>
+          <tr>
+            <td>Hoisting</td>
+            <td><span class="tag tag-warn">Yes (undefined)</span></td>
+            <td><span class="tag tag-warn">Yes (TDZ ❌)</span></td>
+            <td><span class="tag tag-warn">Yes (TDZ ❌)</span></td>
+          </tr>
+          <tr>
+            <td>Re-declare same scope</td>
+            <td><span class="tag tag-yes">✅ Yes</span></td>
+            <td><span class="tag tag-no">❌ No</span></td>
+            <td><span class="tag tag-no">❌ No</span></td>
+          </tr>
+          <tr>
+            <td>Re-assign value</td>
+            <td><span class="tag tag-yes">✅ Yes</span></td>
+            <td><span class="tag tag-yes">✅ Yes</span></td>
+            <td><span class="tag tag-no">❌ No</span></td>
+          </tr>
+          <tr>
+            <td>Must initialise</td>
+            <td><span class="tag tag-no">No</span></td>
+            <td><span class="tag tag-no">No</span></td>
+            <td><span class="tag tag-yes">✅ Yes</span></td>
+          </tr>
+          <tr>
+            <td>Attaches to <code>window</code></td>
+            <td><span class="tag tag-warn">⚠️ Yes</span></td>
+            <td><span class="tag tag-yes">No</span></td>
+            <td><span class="tag tag-yes">No</span></td>
+          </tr>
+          <tr>
+            <td>Use today?</td>
+            <td><span class="tag tag-no">❌ Avoid</span></td>
+            <td><span class="tag tag-yes">✅ Yes</span></td>
+            <td><span class="tag tag-yes">✅ Prefer</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout good">
+      <span class="callout-icon">&#9989;</span>
+      <div class="callout-body">
+        <p><strong>Golden Rule:</strong> Use <code>const</code> by default. Switch to <code>let</code> only when you know the value will change (e.g., a counter). Never use <code>var</code> in new code.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <pre><span class="cmt">// ✅ Good modern practice</span>
+<span class="kw">const</span> <span class="var">MAX_SIZE</span> = <span class="num">100</span>;          <span class="cmt">// never changes</span>
+<span class="kw">const</span> <span class="var">user</span>     = { name: <span class="str">'Nitin'</span> }; <span class="cmt">// object ref won't change</span>
+<span class="kw">let</span>   <span class="var">count</span>    = <span class="num">0</span>;             <span class="cmt">// will be incremented</span>
+<span class="kw">let</span>   <span class="var">isLoading</span> = <span class="bool">false</span>;        <span class="cmt">// will toggle</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 7 — DATA TYPES OVERVIEW
+════════════════════════════════════════════ -->
+<div class="slide" id="s7">
+  <div class="slide-header">
+    <span class="topic-badge purple">04</span>
+    <h1>Data Types in JavaScript</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-blue">
+          <h3>Primitive Types (7 total)</h3>
+          <p>Stored <strong>by value</strong>. Immutable — you cannot change the value itself, only reassign the variable.</p>
+          <ul style="margin-top:6px; font-family:Consolas,monospace; font-size:13px;">
+            <li><span style="color:#ffa657">string</span> &nbsp; — <span style="color:#a5d6ff">"hello"</span>, <span style="color:#a5d6ff">'world'</span>, <span style="color:#a5d6ff">`template`</span></li>
+            <li><span style="color:#ffa657">number</span> &nbsp; — <span style="color:#79c0ff">42</span>, <span style="color:#79c0ff">3.14</span>, <span style="color:#79c0ff">NaN</span>, <span style="color:#79c0ff">Infinity</span></li>
+            <li><span style="color:#ffa657">boolean</span> — <span style="color:#79c0ff">true</span>, <span style="color:#79c0ff">false</span></li>
+            <li><span style="color:#ffa657">null</span> &nbsp;&nbsp;&nbsp; — intentional "no value"</li>
+            <li><span style="color:#ffa657">undefined</span> — variable declared, not assigned</li>
+            <li><span style="color:#ffa657">symbol</span> &nbsp; — unique identifier (ES6)</li>
+            <li><span style="color:#ffa657">bigint</span> &nbsp; — <span style="color:#79c0ff">9007199254740991n</span> (ES2020)</li>
+          </ul>
+        </div>
+        <div class="card accent-orange">
+          <h3>Reference Types</h3>
+          <p>Stored <strong>by reference</strong> (heap). Mutable.</p>
+          <ul style="margin-top:6px; font-family:Consolas,monospace; font-size:13px;">
+            <li><span style="color:#ffa657">Object</span> &nbsp; — <span style="color:#e6edf3">{ key: value }</span></li>
+            <li><span style="color:#ffa657">Array</span> &nbsp;&nbsp; — <span style="color:#e6edf3">[1, 2, 3]</span></li>
+            <li><span style="color:#ffa657">Function</span> — callable object</li>
+            <li><span style="color:#ffa657">Date, RegExp, Map, Set</span>…</li>
+          </ul>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Primitive vs Reference</span>
+          <pre><span class="cmt">// Primitives: copy by VALUE</span>
+<span class="kw">let</span> <span class="var">a</span> = <span class="num">10</span>;
+<span class="kw">let</span> <span class="var">b</span> = a;   <span class="cmt">// b is a COPY</span>
+<span class="var">b</span>    = <span class="num">99</span>;
+console.<span class="fn">log</span>(a); <span class="cmt">// 10 — unchanged!</span>
+console.<span class="fn">log</span>(b); <span class="cmt">// 99</span>
+
+<span class="cmt">// Reference types: copy by REFERENCE</span>
+<span class="kw">const</span> <span class="var">obj1</span> = { x: <span class="num">1</span> };
+<span class="kw">const</span> <span class="var">obj2</span> = obj1;  <span class="cmt">// same reference!</span>
+<span class="var">obj2</span>.x = <span class="num">999</span>;
+console.<span class="fn">log</span>(obj1.x); <span class="cmt">// 999 — affected!</span>
+console.<span class="fn">log</span>(obj2.x); <span class="cmt">// 999</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>10
+99
+999
+999</pre>
+        </div>
+        <div class="callout info">
+          <span class="callout-icon">&#128161;</span>
+          <div class="callout-body">
+            <p>To safely copy an object: <code>const copy = { ...obj1 }</code> (spread) or <code>Object.assign({}, obj1)</code>. These create a <strong>shallow clone</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 8 — typeof & null quirk
+════════════════════════════════════════════ -->
+<div class="slide" id="s8">
+  <div class="slide-header">
+    <span class="topic-badge purple">04</span>
+    <h1><code>typeof</code> Operator &amp; Special Values</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">typeof examples</span>
+          <pre><span class="kw">typeof</span> <span class="str">"hello"</span>    <span class="cmt">// "string"</span>
+<span class="kw">typeof</span> <span class="num">42</span>         <span class="cmt">// "number"</span>
+<span class="kw">typeof</span> <span class="bool">true</span>       <span class="cmt">// "boolean"</span>
+<span class="kw">typeof</span> <span class="kw">undefined</span>  <span class="cmt">// "undefined"</span>
+<span class="kw">typeof</span> <span class="kw">null</span>       <span class="cmt">// "object" ← famous bug in JS!</span>
+<span class="kw">typeof</span> {}         <span class="cmt">// "object"</span>
+<span class="kw">typeof</span> []         <span class="cmt">// "object" ← arrays are objects!</span>
+<span class="kw">typeof</span> <span class="kw">function</span>() {} <span class="cmt">// "function"</span>
+<span class="kw">typeof</span> Symbol()   <span class="cmt">// "symbol"</span>
+<span class="kw">typeof</span> <span class="num">42n</span>        <span class="cmt">// "bigint"</span>
+
+<span class="cmt">// Correct way to check for array:</span>
+Array.<span class="fn">isArray</span>([]); <span class="cmt">// true ✅</span>
+
+<span class="cmt">// Correct way to check for null:</span>
+<span class="kw">const</span> <span class="var">val</span> = <span class="kw">null</span>;
+val === <span class="kw">null</span>; <span class="cmt">// true ✅</span></pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-red">
+          <h3>NaN — Not a Number</h3>
+          <p><code>NaN</code> is the result of an invalid numeric operation. Paradoxically, <code>typeof NaN === "number"</code>!</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">NaN examples</span>
+          <pre><span class="kw">const</span> <span class="var">result</span> = <span class="str">"abc"</span> * <span class="num">2</span>;
+console.<span class="fn">log</span>(result);          <span class="cmt">// NaN</span>
+console.<span class="fn">log</span>(<span class="kw">typeof</span> result);   <span class="cmt">// "number" 😮</span>
+console.<span class="fn">log</span>(result === result); <span class="cmt">// false!! (NaN ≠ NaN)</span>
+
+<span class="cmt">// ✅ Correct check for NaN:</span>
+Number.<span class="fn">isNaN</span>(result); <span class="cmt">// true</span>
+<span class="fn">isNaN</span>(<span class="str">"hello"</span>);      <span class="cmt">// true (beware — converts first!)</span>
+Number.<span class="fn">isNaN</span>(<span class="str">"hello"</span>); <span class="cmt">// false (safer ✅)</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>NaN
+"number"
+false</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 9 — TYPE COERCION
+════════════════════════════════════════════ -->
+<div class="slide" id="s9">
+  <div class="slide-header">
+    <span class="topic-badge purple">04</span>
+    <h1>Type Coercion — Implicit vs Explicit</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-orange">
+          <h3>Implicit Coercion (JS does it for you)</h3>
+          <p>JS automatically converts types when operators are used with mismatched types. This can lead to <strong>surprising results</strong>.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Implicit examples</span>
+          <pre><span class="str">"5"</span> + <span class="num">3</span>      <span class="cmt">// "53"  — + prefers string</span>
+<span class="str">"5"</span> - <span class="num">3</span>      <span class="cmt">// 2    — - converts to number</span>
+<span class="str">"5"</span> * <span class="str">"2"</span>    <span class="cmt">// 10   — both to number</span>
+<span class="bool">true</span> + <span class="num">1</span>    <span class="cmt">// 2    — true → 1</span>
+<span class="bool">false</span> + <span class="num">1</span>   <span class="cmt">// 1    — false → 0</span>
+<span class="kw">null</span> + <span class="num">1</span>    <span class="cmt">// 1    — null → 0</span>
+<span class="kw">undefined</span> + <span class="num">1</span> <span class="cmt">// NaN  — undefined → NaN</span>
+<span class="str">""</span> + <span class="bool">false</span>  <span class="cmt">// "false"</span>
+[] + []     <span class="cmt">// ""</span>
+[] + {}     <span class="cmt">// "[object Object]"</span></pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-green">
+          <h3>Explicit Coercion (you control it)</h3>
+          <p>Always prefer explicit conversion for clarity and correctness.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Explicit examples</span>
+          <pre><span class="cmt">// To Number</span>
+<span class="fn">Number</span>(<span class="str">"42"</span>)      <span class="cmt">// 42</span>
+<span class="fn">Number</span>(<span class="str">""</span>)        <span class="cmt">// 0</span>
+<span class="fn">Number</span>(<span class="bool">true</span>)     <span class="cmt">// 1</span>
+<span class="fn">Number</span>(<span class="kw">null</span>)     <span class="cmt">// 0</span>
+<span class="fn">parseInt</span>(<span class="str">"42px"</span>) <span class="cmt">// 42 — stops at first non-digit</span>
+<span class="fn">parseFloat</span>(<span class="str">"3.14abc"</span>) <span class="cmt">// 3.14</span>
+
+<span class="cmt">// To String</span>
+<span class="fn">String</span>(<span class="num">42</span>)        <span class="cmt">// "42"</span>
+(<span class="num">42</span>).<span class="fn">toString</span>()  <span class="cmt">// "42"</span>
+(<span class="num">255</span>).<span class="fn">toString</span>(<span class="num">16</span>) <span class="cmt">// "ff" (hex)</span>
+
+<span class="cmt">// To Boolean</span>
+<span class="fn">Boolean</span>(<span class="num">0</span>)        <span class="cmt">// false — falsy!</span>
+<span class="fn">Boolean</span>(<span class="str">""</span>)       <span class="cmt">// false — falsy!</span>
+<span class="fn">Boolean</span>(<span class="str">"hello"</span>) <span class="cmt">// true</span>
+<span class="fn">Boolean</span>([])       <span class="cmt">// true ← empty array is truthy!</span></pre>
+        </div>
+        <div class="callout info">
+          <span class="callout-icon">&#128161;</span>
+          <div class="callout-body">
+            <p><strong>Falsy values:</strong> <code>false</code>, <code>0</code>, <code>""</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>. Everything else is <strong>truthy</strong> (including <code>[]</code> and <code>{}</code>).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 10 — OPERATORS
+════════════════════════════════════════════ -->
+<div class="slide" id="s10">
+  <div class="slide-header">
+    <span class="topic-badge">05</span>
+    <h1>Operators — Arithmetic &amp; Assignment</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Arithmetic operators</span>
+          <pre><span class="kw">let</span> <span class="var">a</span> = <span class="num">10</span>, <span class="var">b</span> = <span class="num">3</span>;
+
+a + b    <span class="cmt">// 13  addition</span>
+a - b    <span class="cmt">// 7   subtraction</span>
+a * b    <span class="cmt">// 30  multiplication</span>
+a / b    <span class="cmt">// 3.333… division</span>
+a % b    <span class="cmt">// 1   modulus (remainder)</span>
+a ** b   <span class="cmt">// 1000 exponentiation (ES7)</span>
+
+<span class="cmt">// Increment / Decrement</span>
+<span class="kw">let</span> <span class="var">x</span> = <span class="num">5</span>;
+x++;   <span class="cmt">// 5 (returns THEN increments)</span>
+++x;   <span class="cmt">// 7 (increments THEN returns)</span>
+x--;   <span class="cmt">// 7 (returns THEN decrements)</span>
+console.<span class="fn">log</span>(x); <span class="cmt">// 6</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>6</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Assignment operators</span>
+          <pre><span class="kw">let</span> <span class="var">n</span> = <span class="num">10</span>;
+
+n += <span class="num">5</span>;  <span class="cmt">// n = n + 5  → 15</span>
+n -= <span class="num">3</span>;  <span class="cmt">// n = n - 3  → 12</span>
+n *= <span class="num">2</span>;  <span class="cmt">// n = n * 2  → 24</span>
+n /= <span class="num">4</span>;  <span class="cmt">// n = n / 4  → 6</span>
+n %= <span class="num">4</span>;  <span class="cmt">// n = n % 4  → 2</span>
+n **= <span class="num">3</span>; <span class="cmt">// n = n ** 3 → 8</span>
+
+console.<span class="fn">log</span>(n); <span class="cmt">// 8</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>8</pre>
+        </div>
+        <div class="code-block">
+          <span class="code-label">String concatenation vs template literals</span>
+          <pre><span class="kw">const</span> <span class="var">name</span> = <span class="str">'Nitin'</span>, <span class="var">age</span> = <span class="num">30</span>;
+
+<span class="cmt">// Old way:</span>
+<span class="str">"Hello, "</span> + name + <span class="str">"! Age: "</span> + age;
+
+<span class="cmt">// Modern (template literals) ✅</span>
+<span class="str">`Hello, ${name}! Age: ${age}`</span>;
+<span class="str">`Result: ${<span class="num">2</span> * <span class="num">3</span> + <span class="num">1</span>}`</span>; <span class="cmt">// "Result: 7"</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 11 — COMPARISON & LOGICAL OPERATORS
+════════════════════════════════════════════ -->
+<div class="slide" id="s11">
+  <div class="slide-header">
+    <span class="topic-badge">05</span>
+    <h1>Comparison &amp; Logical Operators</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-orange">
+          <h3>== vs === (Most Important Rule!)</h3>
+          <p><code>==</code> checks value with coercion. <code>===</code> checks value AND type. <strong>Always use <code>===</code>.</strong></p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Equality comparison</span>
+          <pre><span class="cmt">// == loose equality (with coercion)</span>
+<span class="num">5</span>  == <span class="str">"5"</span>    <span class="cmt">// true  ← string "5" → number 5</span>
+<span class="num">0</span>  == <span class="bool">false</span>  <span class="cmt">// true  ← false → 0</span>
+<span class="num">0</span>  == <span class="str">""</span>     <span class="cmt">// true</span>
+<span class="kw">null</span> == <span class="kw">undefined</span> <span class="cmt">// true</span>
+<span class="kw">null</span> == <span class="num">0</span>   <span class="cmt">// false (special case!)</span>
+
+<span class="cmt">// === strict equality (no coercion) ✅</span>
+<span class="num">5</span>  === <span class="str">"5"</span>   <span class="cmt">// false — different types</span>
+<span class="num">5</span>  === <span class="num">5</span>     <span class="cmt">// true</span>
+<span class="kw">null</span> === <span class="kw">undefined</span> <span class="cmt">// false</span>
+
+<span class="cmt">// Other comparison operators</span>
+<span class="num">10</span> > <span class="num">5</span>    <span class="cmt">// true</span>
+<span class="num">10</span> >= <span class="num">10</span>  <span class="cmt">// true</span>
+<span class="num">3</span>  < <span class="num">7</span>    <span class="cmt">// true</span>
+<span class="num">5</span>  !== <span class="str">"5"</span> <span class="cmt">// true ✅</span></pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Logical operators</span>
+          <pre><span class="cmt">// && (AND) — both must be truthy</span>
+<span class="bool">true</span>  && <span class="bool">true</span>  <span class="cmt">// true</span>
+<span class="bool">true</span>  && <span class="bool">false</span> <span class="cmt">// false</span>
+<span class="bool">false</span> && <span class="bool">true</span>  <span class="cmt">// false — short-circuits!</span>
+
+<span class="cmt">// || (OR) — at least one truthy</span>
+<span class="bool">false</span> || <span class="bool">true</span>  <span class="cmt">// true</span>
+<span class="bool">false</span> || <span class="bool">false</span> <span class="cmt">// false</span>
+
+<span class="cmt">// ! (NOT) — negates</span>
+!<span class="bool">true</span>   <span class="cmt">// false</span>
+!<span class="bool">false</span>  <span class="cmt">// true</span>
+!!<span class="str">"hi"</span>  <span class="cmt">// true  (double bang → boolean)</span>
+!!<span class="num">0</span>     <span class="cmt">// false</span>
+
+<span class="cmt">// ?? (Nullish Coalescing — ES2020) ✅</span>
+<span class="kw">const</span> <span class="var">user</span> = <span class="kw">null</span>;
+<span class="kw">const</span> <span class="var">name</span> = user ?? <span class="str">'Guest'</span>; <span class="cmt">// 'Guest'</span>
+<span class="cmt">// ?? only triggers for null/undefined</span>
+<span class="cmt">// (not for 0 or "" like || does)</span>
+<span class="num">0</span>  ?? <span class="str">'default'</span>  <span class="cmt">// 0   (0 is not null)</span>
+<span class="num">0</span>  || <span class="str">'default'</span>  <span class="cmt">// 'default' (0 is falsy)</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 12 — CONDITIONALS: if / else
+════════════════════════════════════════════ -->
+<div class="slide" id="s12">
+  <div class="slide-header">
+    <span class="topic-badge">06</span>
+    <h1>Conditionals — if / else if / else</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Basic if / else</span>
+          <pre><span class="kw">const</span> <span class="var">temperature</span> = <span class="num">35</span>;
+
+<span class="kw">if</span> (temperature > <span class="num">30</span>) {
+  console.<span class="fn">log</span>(<span class="str">'It is hot!'</span>);
+} <span class="kw">else if</span> (temperature > <span class="num">20</span>) {
+  console.<span class="fn">log</span>(<span class="str">'It is warm.'</span>);
+} <span class="kw">else if</span> (temperature > <span class="num">10</span>) {
+  console.<span class="fn">log</span>(<span class="str">'It is cool.'</span>);
+} <span class="kw">else</span> {
+  console.<span class="fn">log</span>(<span class="str">'It is cold!'</span>);
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>It is hot!</pre>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Truthy / Falsy shorthand</span>
+          <pre><span class="kw">const</span> <span class="var">username</span> = <span class="str">''</span>; <span class="cmt">// empty string = falsy</span>
+
+<span class="kw">if</span> (username) {
+  console.<span class="fn">log</span>(<span class="str">`Hello, ${username}`</span>);
+} <span class="kw">else</span> {
+  console.<span class="fn">log</span>(<span class="str">'Please enter your name'</span>);
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>Please enter your name</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Ternary operator — inline if/else</span>
+          <pre><span class="cmt">// Syntax: condition ? valueIfTrue : valueIfFalse</span>
+
+<span class="kw">const</span> <span class="var">age</span> = <span class="num">20</span>;
+<span class="kw">const</span> <span class="var">status</span> = age >= <span class="num">18</span> ? <span class="str">'Adult'</span> : <span class="str">'Minor'</span>;
+console.<span class="fn">log</span>(status); <span class="cmt">// 'Adult'</span>
+
+<span class="cmt">// Use in JSX / template literals</span>
+<span class="kw">const</span> <span class="var">label</span> = <span class="str">`User is: ${age >= <span class="num">18</span> ? <span class="str">'Adult'</span> : <span class="str">'Minor'</span>}`</span>;
+console.<span class="fn">log</span>(label); <span class="cmt">// "User is: Adult"</span>
+
+<span class="cmt">// ⚠️ Avoid nesting ternaries — use if/else</span>
+<span class="cmt">// Bad (hard to read):</span>
+<span class="kw">const</span> <span class="var">grade</span> = score >= <span class="num">90</span> ? <span class="str">'A'</span>
+             : score >= <span class="num">70</span> ? <span class="str">'B'</span>
+             : score >= <span class="num">50</span> ? <span class="str">'C'</span> : <span class="str">'F'</span>;</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>'Adult'
+"User is: Adult"</pre>
+        </div>
+        <div class="callout info">
+          <span class="callout-icon">&#128161;</span>
+          <div class="callout-body">
+            <p>The ternary is great for short inline decisions. For complex logic with multiple branches, stick with <code>if / else if / else</code> for readability.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 13 — SWITCH STATEMENT
+════════════════════════════════════════════ -->
+<div class="slide" id="s13">
+  <div class="slide-header">
+    <span class="topic-badge">06</span>
+    <h1>Switch Statement</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Basic switch</span>
+          <pre><span class="kw">const</span> <span class="var">day</span> = <span class="str">'Monday'</span>;
+
+<span class="kw">switch</span> (day) {
+  <span class="kw">case</span> <span class="str">'Monday'</span>:
+    console.<span class="fn">log</span>(<span class="str">'Start of the week'</span>);
+    <span class="kw">break</span>;
+  <span class="kw">case</span> <span class="str">'Friday'</span>:
+    console.<span class="fn">log</span>(<span class="str">'End of the week!'</span>);
+    <span class="kw">break</span>;
+  <span class="kw">case</span> <span class="str">'Saturday'</span>:
+  <span class="kw">case</span> <span class="str">'Sunday'</span>:           <span class="cmt">// fall-through</span>
+    console.<span class="fn">log</span>(<span class="str">'Weekend!'</span>);
+    <span class="kw">break</span>;
+  <span class="kw">default</span>:
+    console.<span class="fn">log</span>(<span class="str">'Midweek'</span>);
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>Start of the week</pre>
+        </div>
+        <div class="callout warn">
+          <span class="callout-icon">&#9888;&#65039;</span>
+          <div class="callout-body">
+            <p><strong>Always add <code>break</code>!</strong> Without it, execution "falls through" to the next case. This is a common bug — intentional fall-through is the only exception (like Saturday/Sunday above).</p>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Switch uses === (strict) comparison</span>
+          <pre><span class="kw">const</span> <span class="var">val</span> = <span class="str">"1"</span>;
+
+<span class="kw">switch</span> (val) {
+  <span class="kw">case</span> <span class="num">1</span>:            <span class="cmt">// number 1 — won't match!</span>
+    console.<span class="fn">log</span>(<span class="str">'number'</span>);
+    <span class="kw">break</span>;
+  <span class="kw">case</span> <span class="str">"1"</span>:          <span class="cmt">// string "1" — matches! ✅</span>
+    console.<span class="fn">log</span>(<span class="str">'string'</span>);
+    <span class="kw">break</span>;
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>string</pre>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Modern alternative — object lookup</span>
+          <pre><span class="cmt">// Clean alternative to switch for mappings:</span>
+<span class="kw">const</span> <span class="var">messages</span> = {
+  Monday:   <span class="str">'Start of the week'</span>,
+  Friday:   <span class="str">'End of the week!'</span>,
+  Saturday: <span class="str">'Weekend!'</span>,
+  Sunday:   <span class="str">'Weekend!'</span>,
+};
+<span class="kw">const</span> <span class="var">msg</span> = messages[day] ?? <span class="str">'Midweek'</span>;
+console.<span class="fn">log</span>(msg); <span class="cmt">// 'Start of the week'</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 14 — for LOOP
+════════════════════════════════════════════ -->
+<div class="slide" id="s14">
+  <div class="slide-header">
+    <span class="topic-badge green">07</span>
+    <h1>Loops — The <code>for</code> Loop</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-green">
+          <h3>Anatomy of a for loop</h3>
+          <p style="font-family:Consolas,monospace; font-size:13px; margin-top:6px; color:#e6edf3;">
+            <span style="color:#ff7b72">for</span> ( <span style="color:#ffa657">init</span> ; <span style="color:#3fb950">condition</span> ; <span style="color:#79c0ff">update</span> ) { }
+          </p>
+          <ul style="margin-top:8px">
+            <li><strong>init</strong> — runs once at start</li>
+            <li><strong>condition</strong> — checked before each iteration</li>
+            <li><strong>update</strong> — runs after each iteration</li>
+          </ul>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Basic for loop</span>
+          <pre><span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">0</span>; i < <span class="num">5</span>; i++) {
+  console.<span class="fn">log</span>(<span class="str">`i = ${i}`</span>);
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>i = 0
+i = 1
+i = 2
+i = 3
+i = 4</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="code-block">
+          <span class="code-label">Loop over an array</span>
+          <pre><span class="kw">const</span> <span class="var">fruits</span> = [<span class="str">'Apple'</span>, <span class="str">'Banana'</span>, <span class="str">'Cherry'</span>];
+
+<span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">0</span>; i < fruits.length; i++) {
+  console.<span class="fn">log</span>(<span class="str">`${i}: ${fruits[i]}`</span>);
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>0: Apple
+1: Banana
+2: Cherry</pre>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Reverse & skip with break/continue</span>
+          <pre><span class="cmt">// Skip even numbers</span>
+<span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">1</span>; i <= <span class="num">6</span>; i++) {
+  <span class="kw">if</span> (i % <span class="num">2</span> === <span class="num">0</span>) <span class="kw">continue</span>; <span class="cmt">// skip even</span>
+  console.<span class="fn">log</span>(i);
+}
+<span class="cmt">// Output: 1, 3, 5
+
+// Stop at 3</span>
+<span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">1</span>; i <= <span class="num">10</span>; i++) {
+  <span class="kw">if</span> (i > <span class="num">3</span>) <span class="kw">break</span>; <span class="cmt">// exit loop</span>
+  console.<span class="fn">log</span>(i);
+}
+<span class="cmt">// Output: 1, 2, 3</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 15 — while & do-while
+════════════════════════════════════════════ -->
+<div class="slide" id="s15">
+  <div class="slide-header">
+    <span class="topic-badge green">07</span>
+    <h1>while &amp; do…while Loops</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-blue">
+          <h3>while — check BEFORE executing</h3>
+          <p>Use when you don't know in advance how many iterations are needed. Condition is checked first — the body may never run.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">while loop</span>
+          <pre><span class="kw">let</span> <span class="var">count</span> = <span class="num">1</span>;
+
+<span class="kw">while</span> (count <= <span class="num">5</span>) {
+  console.<span class="fn">log</span>(<span class="str">`Count: ${count}`</span>);
+  count++;
+}
+console.<span class="fn">log</span>(<span class="str">'Done!'</span>);</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>Count: 1
+Count: 2
+Count: 3
+Count: 4
+Count: 5
+Done!</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-orange">
+          <h3>do…while — check AFTER executing</h3>
+          <p>The body <strong>always runs at least once</strong> — then the condition is checked. Good for menus, input validation.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">do…while loop</span>
+          <pre><span class="kw">let</span> <span class="var">num</span>;
+
+<span class="kw">do</span> {
+  num = <span class="fn">prompt</span>(<span class="str">'Enter a number (1-10):'</span>);
+  num = <span class="fn">Number</span>(num);
+} <span class="kw">while</span> (num < <span class="num">1</span> || num > <span class="num">10</span>);
+
+console.<span class="fn">log</span>(<span class="str">`You entered: ${num}`</span>);</pre>
+        </div>
+        <div class="callout info">
+          <span class="callout-icon">&#128161;</span>
+          <div class="callout-body">
+            <p>The body runs first with <code>do...while</code>. This is perfect for input validation — ask at least once, then repeat until valid.</p>
+          </div>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Comparison</span>
+          <pre><span class="kw">let</span> <span class="var">x</span> = <span class="num">10</span>;
+
+<span class="cmt">// while: body does NOT run (10 is not < 5)</span>
+<span class="kw">while</span> (x < <span class="num">5</span>) { console.<span class="fn">log</span>(<span class="str">'while'</span>); }
+
+<span class="cmt">// do-while: body DOES run once!</span>
+<span class="kw">do</span> { console.<span class="fn">log</span>(<span class="str">'do-while'</span>); }
+<span class="kw">while</span> (x < <span class="num">5</span>);</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>do-while</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 16 — for...of & for...in
+════════════════════════════════════════════ -->
+<div class="slide" id="s16">
+  <div class="slide-header">
+    <span class="topic-badge green">07</span>
+    <h1>Modern Loops — <code>for…of</code> &amp; <code>for…in</code></h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-green">
+          <h3>for…of — iterate VALUES (ES6) ✅</h3>
+          <p>Works on any <strong>iterable</strong>: arrays, strings, Maps, Sets. This is what you'll use most often.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">for…of examples</span>
+          <pre><span class="cmt">// Array values</span>
+<span class="kw">const</span> <span class="var">colors</span> = [<span class="str">'red'</span>, <span class="str">'green'</span>, <span class="str">'blue'</span>];
+<span class="kw">for</span> (<span class="kw">const</span> <span class="var">color</span> <span class="kw">of</span> colors) {
+  console.<span class="fn">log</span>(color);
+}
+<span class="cmt">// red, green, blue
+
+// String characters</span>
+<span class="kw">for</span> (<span class="kw">const</span> <span class="var">ch</span> <span class="kw">of</span> <span class="str">'Hi!'</span>) {
+  console.<span class="fn">log</span>(ch);
+}
+<span class="cmt">// H, i, !
+
+// With index using entries()</span>
+<span class="kw">for</span> (<span class="kw">const</span> [<span class="var">i</span>, <span class="var">val</span>] <span class="kw">of</span> colors.<span class="fn">entries</span>()) {
+  console.<span class="fn">log</span>(<span class="str">`${i}: ${val}`</span>);
+}
+<span class="cmt">// 0: red, 1: green, 2: blue</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output (first block)</div>
+          <pre>red
+green
+blue</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-yellow">
+          <h3>for…in — iterate KEYS (use carefully)</h3>
+          <p>Iterates over enumerable property <strong>keys</strong> of an object. Works on objects. <em>Avoid</em> for arrays — use <code>for...of</code> instead.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">for…in examples</span>
+          <pre><span class="kw">const</span> <span class="var">person</span> = {
+  name:  <span class="str">'Nitin'</span>,
+  age:   <span class="num">30</span>,
+  city:  <span class="str">'Mumbai'</span>
+};
+
+<span class="kw">for</span> (<span class="kw">const</span> <span class="var">key</span> <span class="kw">in</span> person) {
+  console.<span class="fn">log</span>(<span class="str">`${key}: ${person[key]}`</span>);
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>name: Nitin
+age: 30
+city: Mumbai</pre>
+        </div>
+        <div class="card" style="margin-top:4px">
+          <h3>Loop Comparison</h3>
+          <table>
+            <tr><th>Loop</th><th>Use For</th></tr>
+            <tr><td><code>for</code></td><td>When you need index / exact count</td></tr>
+            <tr><td><code>while</code></td><td>Unknown iterations, condition-based</td></tr>
+            <tr><td><code>for...of</code></td><td>Array / string values ✅ preferred</td></tr>
+            <tr><td><code>for...in</code></td><td>Object keys</td></tr>
+            <tr><td><code>.forEach()</code></td><td>Arrays — no break/continue</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 17 — HOISTING & CALL STACK
+════════════════════════════════════════════ -->
+<div class="slide" id="s17">
+  <div class="slide-header">
+    <span class="topic-badge">08</span>
+    <h1>Hoisting &amp; the Call Stack</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-blue">
+          <h3>What is Hoisting?</h3>
+          <p>Before executing code, JS moves (hoists) declarations to the top of their scope. Only <strong>declarations</strong> are hoisted, not initialisations.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Hoisting summary</span>
+          <pre><span class="cmt">// var — hoisted, initialised as undefined</span>
+console.<span class="fn">log</span>(x); <span class="cmt">// undefined (no error)</span>
+<span class="kw">var</span> <span class="var">x</span> = <span class="num">5</span>;
+
+<span class="cmt">// let/const — hoisted but in TDZ</span>
+<span class="cmt">// console.log(y); // ReferenceError ❌</span>
+<span class="kw">let</span> <span class="var">y</span> = <span class="num">10</span>;
+
+<span class="cmt">// Function declarations — fully hoisted ✅</span>
+<span class="fn">sayHi</span>(); <span class="cmt">// works!</span>
+<span class="kw">function</span> <span class="fn">sayHi</span>() { console.<span class="fn">log</span>(<span class="str">'Hello!'</span>); }
+
+<span class="cmt">// Function expression — NOT hoisted</span>
+<span class="cmt">// greet(); // TypeError: greet is not a function</span>
+<span class="kw">const</span> <span class="var">greet</span> = () => <span class="str">'hi'</span>;</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>undefined
+Hello!</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-orange">
+          <h3>The Call Stack</h3>
+          <p>JS is <strong>single-threaded</strong> — one thing at a time. The Call Stack is a data structure that records where in the program we are.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Call Stack visualised</span>
+          <pre><span class="kw">function</span> <span class="fn">third</span>()  { console.<span class="fn">log</span>(<span class="str">'Third'</span>); }
+<span class="kw">function</span> <span class="fn">second</span>() { <span class="fn">third</span>(); }
+<span class="kw">function</span> <span class="fn">first</span>()  { <span class="fn">second</span>(); }
+
+<span class="fn">first</span>();
+
+<span class="cmt">/*  Stack grows →         Stack unwinds ←
+    ┌─────────┐
+    │  third  │   ← pushes, runs, pops
+    │  second │   ← pushes, waits, pops
+    │  first  │   ← pushes, waits, pops
+    │  main   │   ← always at bottom
+    └─────────┘
+*/</span></pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>Third</pre>
+        </div>
+        <div class="callout warn">
+          <span class="callout-icon">&#9888;&#65039;</span>
+          <div class="callout-body">
+            <p><strong>Stack Overflow:</strong> Too many nested calls (like infinite recursion) cause a <code>RangeError: Maximum call stack size exceeded</code>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 18 — PRACTICE EXERCISES
+════════════════════════════════════════════ -->
+<div class="slide" id="s18">
+  <div class="slide-header">
+    <span class="topic-badge" style="background:#d1642a">&#128187; Practice</span>
+    <h1>Hands-on Exercises</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-blue">
+          <h3>&#127381; Exercise 1 — FizzBuzz</h3>
+          <p>Print 1 to 30. For multiples of 3 print <strong>Fizz</strong>, for multiples of 5 print <strong>Buzz</strong>, for both print <strong>FizzBuzz</strong>.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Solution</span>
+          <pre><span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">1</span>; i <= <span class="num">30</span>; i++) {
+  <span class="kw">if</span> (i % <span class="num">15</span> === <span class="num">0</span>)     console.<span class="fn">log</span>(<span class="str">'FizzBuzz'</span>);
+  <span class="kw">else if</span> (i % <span class="num">3</span> === <span class="num">0</span>)  console.<span class="fn">log</span>(<span class="str">'Fizz'</span>);
+  <span class="kw">else if</span> (i % <span class="num">5</span> === <span class="num">0</span>)  console.<span class="fn">log</span>(<span class="str">'Buzz'</span>);
+  <span class="kw">else</span>                   console.<span class="fn">log</span>(i);
+}</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Sample output (1–15)</div>
+          <pre>1, 2, Fizz, 4, Buzz, Fizz, 7, 8, Fizz,
+Buzz, 11, Fizz, 13, 14, FizzBuzz…</pre>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card accent-green">
+          <h3>&#127381; Exercise 2 — Sum of Array</h3>
+          <p>Given an array of numbers, calculate and print the sum, max, and min.</p>
+        </div>
+        <div class="code-block">
+          <span class="code-label">Solution</span>
+          <pre><span class="kw">const</span> <span class="var">numbers</span> = [<span class="num">4</span>, <span class="num">7</span>, <span class="num">2</span>, <span class="num">9</span>, <span class="num">1</span>, <span class="num">5</span>];
+<span class="kw">let</span> <span class="var">sum</span> = <span class="num">0</span>, <span class="var">max</span> = numbers[<span class="num">0</span>], <span class="var">min</span> = numbers[<span class="num">0</span>];
+
+<span class="kw">for</span> (<span class="kw">const</span> <span class="var">n</span> <span class="kw">of</span> numbers) {
+  sum += n;
+  <span class="kw">if</span> (n > max) max = n;
+  <span class="kw">if</span> (n < min) min = n;
+}
+
+console.<span class="fn">log</span>(<span class="str">`Sum: ${sum}`</span>);
+console.<span class="fn">log</span>(<span class="str">`Max: ${max}`</span>);
+console.<span class="fn">log</span>(<span class="str">`Min: ${min}`</span>);</pre>
+        </div>
+        <div class="output-block">
+          <div class="out-label">&#9654; Output</div>
+          <pre>Sum: 28
+Max: 9
+Min: 1</pre>
+        </div>
+        <div class="card accent-purple">
+          <h3>&#127381; Challenge</h3>
+          <p>Print all <strong>prime numbers</strong> from 2 to 50 using nested loops. A number is prime if it's only divisible by 1 and itself.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 19 — WHAT'S NEXT
+════════════════════════════════════════════ -->
+<div class="slide" id="s19">
+  <div class="slide-header">
+    <span class="topic-badge" style="background:#2a8a4a">&#128218; What's Next</span>
+    <h1>Lecture Roadmap — Your Learning Path</h1>
+  </div>
+  <div class="content">
+    <div class="two-col">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <p style="color:#8b949e; font-size:13px; text-transform:uppercase; letter-spacing:1px; font-weight:700;">✅ Covered Today — Lecture 1</p>
+        <div class="card" style="border-color:#3fb950; border-left: 4px solid #3fb950;">
+          <table>
+            <tr><td>&#9989; Variables</td><td><code>var</code>, <code>let</code>, <code>const</code>, hoisting, TDZ</td></tr>
+            <tr><td>&#9989; Data Types</td><td>Primitives, references, <code>typeof</code>, coercion</td></tr>
+            <tr><td>&#9989; Operators</td><td>Arithmetic, comparison <code>===</code>, logical <code>??</code></td></tr>
+            <tr><td>&#9989; Conditionals</td><td><code>if/else</code>, ternary, <code>switch</code></td></tr>
+            <tr><td>&#9989; Loops</td><td><code>for</code>, <code>while</code>, <code>for...of</code>, <code>for...in</code></td></tr>
+          </table>
+        </div>
+        <p style="color:#8b949e; font-size:13px; text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-top:6px;">&#128280; Upcoming Lectures</p>
+        <div class="card">
+          <table>
+            <tr><td>&#128073; Lecture 2</td><td>Functions, Scope, Closures</td></tr>
+            <tr><td>&#128073; Lecture 3</td><td>Arrays &amp; Array Methods</td></tr>
+            <tr><td>&#128073; Lecture 4</td><td>Objects &amp; Destructuring</td></tr>
+            <tr><td>&#128073; Lecture 5</td><td>DOM Manipulation</td></tr>
+            <tr><td>&#128073; Lecture 6</td><td>Promises &amp; Async/Await</td></tr>
+          </table>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <p style="color:#8b949e; font-size:13px; text-transform:uppercase; letter-spacing:1px; font-weight:700;">&#128279; Existing Presentations</p>
+        <a class="link-card" href="JavaScript_Functions_Presentation.html" target="_blank">
+          <span class="link-icon">&#128196;</span>
+          <div class="link-text">
+            <div class="link-title">JavaScript Functions — Deep Dive</div>
+            <div class="link-desc">Lecture 2 material: declarations, scope, closures, this, currying, generators</div>
+          </div>
+        </a>
+        <a class="link-card" href="JavaScript_Coding_Interview_Questions.html" target="_blank">
+          <span class="link-icon">&#129300;</span>
+          <div class="link-text">
+            <div class="link-title">JS Coding Interview Questions</div>
+            <div class="link-desc">Practice problems covering all fundamentals once you're ready</div>
+          </div>
+        </a>
+        <a class="link-card" href="RxJS_Operators_Presentation.html" target="_blank">
+          <span class="link-icon">&#9889;</span>
+          <div class="link-text">
+            <div class="link-title">RxJS Operators</div>
+            <div class="link-desc">Advanced topic — reactive programming for Angular developers</div>
+          </div>
+        </a>
+        <a class="link-card" href="index.html" target="_blank">
+          <span class="link-icon">&#127968;</span>
+          <div class="link-text">
+            <div class="link-title">All Presentations Index</div>
+            <div class="link-desc">Navigate to any topic from the main hub</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 20 — SUMMARY
+════════════════════════════════════════════ -->
+<div class="slide" id="s20">
+  <div class="slide-header">
+    <span class="topic-badge" style="background:#7857c1">&#9989; Summary</span>
+    <h1>Lecture 1 — Key Takeaways</h1>
+  </div>
+  <div class="content">
+    <div class="three-col">
+      <div class="card accent-blue">
+        <h3>Variables</h3>
+        <ul>
+          <li>Use <code>const</code> by default</li>
+          <li>Use <code>let</code> for mutable values</li>
+          <li>Avoid <code>var</code> in modern JS</li>
+          <li><code>let</code>/<code>const</code> are block-scoped</li>
+          <li>TDZ prevents access before declaration</li>
+        </ul>
+      </div>
+      <div class="card accent-green">
+        <h3>Data Types</h3>
+        <ul>
+          <li>7 primitives — stored by <strong>value</strong></li>
+          <li>Objects/Arrays — stored by <strong>reference</strong></li>
+          <li><code>typeof null === "object"</code> is a bug</li>
+          <li>Use <code>Array.isArray()</code> for arrays</li>
+          <li>Use <code>Number.isNaN()</code> for NaN</li>
+        </ul>
+      </div>
+      <div class="card accent-orange">
+        <h3>Operators</h3>
+        <ul>
+          <li><strong>Always</strong> use <code>===</code> not <code>==</code></li>
+          <li><code>??</code> for null/undefined defaults</li>
+          <li><code>||</code> for any falsy defaults</li>
+          <li>Implicit coercion causes bugs</li>
+          <li>Template literals over concatenation</li>
+        </ul>
+      </div>
+      <div class="card accent-purple">
+        <h3>Conditionals</h3>
+        <ul>
+          <li><code>if/else</code> for complex logic</li>
+          <li>Ternary for simple inline decisions</li>
+          <li><code>switch</code> uses strict <code>===</code></li>
+          <li>Always add <code>break</code> in switch</li>
+          <li>Truthy/Falsy rules are important!</li>
+        </ul>
+      </div>
+      <div class="card accent-yellow">
+        <h3>Loops</h3>
+        <ul>
+          <li><code>for</code> when you need index/count</li>
+          <li><code>for...of</code> for array values ✅</li>
+          <li><code>for...in</code> for object keys</li>
+          <li><code>break</code> exits, <code>continue</code> skips</li>
+          <li><code>while</code> for unknown iterations</li>
+        </ul>
+      </div>
+      <div class="card accent-red">
+        <h3>JS Internals</h3>
+        <ul>
+          <li>Single-threaded + Event Loop</li>
+          <li>Call Stack tracks execution</li>
+          <li>Hoisting: declarations move to top</li>
+          <li><code>var</code> hoisted as <code>undefined</code></li>
+          <li>Function declarations fully hoisted</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout good" style="margin-top:4px">
+      <span class="callout-icon">&#127881;</span>
+      <div class="callout-body">
+        <p><strong>Great work completing Lecture 1!</strong> Practice the FizzBuzz and Array exercises at home. Next lecture we dive into <strong>Functions</strong> — the most important concept in JavaScript.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /#deck -->
+
+<!-- Navigation -->
+<div id="nav">
+  <button id="prevBtn" title="Previous (←)">&#8592;</button>
+  <span id="counter"></span>
+  <button id="nextBtn" title="Next (→)">&#8594;</button>
+</div>
+<span id="hint">← → or click arrows to navigate</span>
+<div class="slide-num" id="slideNum"></div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total  = slides.length;
+  let current  = 0;
+
+  const progressBar = document.getElementById('progress-bar');
+  const counter     = document.getElementById('counter');
+  const prevBtn     = document.getElementById('prevBtn');
+  const nextBtn     = document.getElementById('nextBtn');
+  const slideNum    = document.getElementById('slideNum');
+
+  function goTo(index) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(index, total - 1));
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+
+    counter.textContent      = `${current + 1} / ${total}`;
+    progressBar.style.width  = `${((current + 1) / total) * 100}%`;
+    prevBtn.disabled         = current === 0;
+    nextBtn.disabled         = current === total - 1;
+    slideNum.textContent     = `${current + 1} / ${total}`;
+  }
+
+  prevBtn.addEventListener('click', () => goTo(current - 1));
+  nextBtn.addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current - 1);
+    if (e.key === 'Home')                                 goTo(0);
+    if (e.key === 'End')                                  goTo(total - 1);
+  });
+
+  goTo(0);
+</script>
+</body>
+</html>

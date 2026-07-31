@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How JavaScript Code Is Executed – Deep Dive</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+    }
+
+    #deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 48px 60px 80px;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      gap: 18px;
+      animation: fadeIn .35s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    .slide-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2px solid #21262d;
+      padding-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .topic-badge {
+      background: #f0db4f;
+      color: #323330;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    h1 { font-size: 28px; font-weight: 700; color: #f0db4f; }
+    h2 { font-size: 20px; font-weight: 600; color: #ffa657; margin-bottom: 6px; }
+    h3 { font-size: 15px; font-weight: 600; color: #ffa657; margin-bottom: 4px; }
+
+    .title-slide {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, #2a2500 0%, #0d1117 70%);
+    }
+    .title-slide h1 { font-size: 46px; margin-bottom: 10px; color: #f0db4f; }
+    .title-slide .subtitle { font-size: 17px; color: #8b949e; max-width: 680px; line-height: 1.6; }
+    .js-logo { font-size: 64px; margin-bottom: 16px; }
+    .topic-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
+    .chip {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 13px;
+      color: #8b949e;
+    }
+
+    .content { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card.accent-red    { border-left: 4px solid #f85149; }
+    .card.accent-blue   { border-left: 4px solid #1f6feb; }
+    .card.accent-green  { border-left: 4px solid #3fb950; }
+    .card.accent-orange { border-left: 4px solid #f78166; }
+    .card.accent-purple { border-left: 4px solid #d2a8ff; }
+    .card.accent-yellow { border-left: 4px solid #e3b341; }
+    .card.accent-pink   { border-left: 4px solid #ff6eb4; }
+    .card.accent-cyan   { border-left: 4px solid #39d0d8; }
+
+    p  { font-size: 14px; line-height: 1.75; color: #c9d1d9; }
+    li { font-size: 13.5px; line-height: 1.85; color: #c9d1d9; margin-left: 18px; }
+    ul { padding-left: 4px; }
+    strong { color: #f0f6fc; }
+    code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12.5px;
+      background: #1c2128;
+      color: #79c0ff;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .code-block {
+      background: #1c2128;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .code-block pre {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #e6edf3;
+      white-space: pre;
+      margin: 0;
+    }
+    .kw  { color: #ff7b72; }
+    .fn  { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .num { color: #79c0ff; }
+    .cmt { color: #8b949e; font-style: italic; }
+    .var { color: #ffa657; }
+    .dec { color: #ff6b6b; }
+    .cls { color: #f0c674; }
+    .int { color: #39d0d8; }
+    .out { color: #3fb950; font-weight: 600; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: #161b22;
+      color: #f0db4f;
+      text-align: left;
+      padding: 9px 13px;
+      border-bottom: 2px solid #30363d;
+      font-weight: 600;
+    }
+    td {
+      padding: 8px 13px;
+      border-bottom: 1px solid #21262d;
+      color: #c9d1d9;
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #161b22; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-red    { background: #3a1818; color: #f85149; }
+    .badge-green  { background: #1a3c1a; color: #3fb950; }
+    .badge-blue   { background: #0d2340; color: #58a6ff; }
+    .badge-orange { background: #3a2000; color: #ffa657; }
+    .badge-purple { background: #2a1a3e; color: #d2a8ff; }
+    .badge-yellow { background: #2e2200; color: #e3b341; }
+
+    /* Flow diagram */
+    .exec-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .ef-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 900px;
+    }
+    .ef-box {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e6edf3;
+      min-width: 240px;
+      text-align: center;
+    }
+    .ef-box.yellow { border-color: #e3b341; color: #e3b341; }
+    .ef-box.green  { border-color: #3fb950; color: #3fb950; }
+    .ef-box.red    { border-color: #f85149; color: #f85149; }
+    .ef-box.blue   { border-color: #58a6ff; color: #58a6ff; }
+    .ef-box.purple { border-color: #d2a8ff; color: #d2a8ff; }
+    .ef-box.cyan   { border-color: #39d0d8; color: #39d0d8; }
+    .ef-box.orange { border-color: #ffa657; color: #ffa657; }
+    .ef-box.pink   { border-color: #ff6eb4; color: #ff6eb4; }
+    .ef-arrow { color: #484f58; font-size: 18px; line-height: 1; text-align: center; padding: 2px 0; }
+    .ef-note {
+      font-size: 11px;
+      color: #8b949e;
+      text-align: right;
+      flex: 1;
+      padding-left: 16px;
+    }
+    .ef-phase {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #484f58;
+      text-align: left;
+      flex: 1;
+      padding-right: 16px;
+    }
+
+    /* Memory diagram */
+    .mem-diagram {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .mem-col {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .mem-col-header {
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+    .mem-col-header.memory { background: #1a3c1a; color: #3fb950; }
+    .mem-col-header.code   { background: #2e2200; color: #e3b341; }
+    .mem-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid #21262d;
+      font-family: 'Consolas', monospace;
+    }
+    .mem-key { color: #ffa657; }
+    .mem-val { color: #79c0ff; }
+
+    /* Call stack visualization */
+    .call-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 4px;
+      width: 300px;
+      margin: 0 auto;
+    }
+    .stack-frame {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 8px 16px;
+      text-align: center;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .stack-frame.gec { border-color: #3fb950; color: #3fb950; }
+    .stack-frame.fec { border-color: #58a6ff; color: #58a6ff; }
+    .stack-frame.fec2 { border-color: #d2a8ff; color: #d2a8ff; }
+
+    /* IQ styles */
+    .iq-item {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .iq-q { font-size: 14px; font-weight: 600; color: #f0f6fc; margin-bottom: 6px; }
+    .iq-a { font-size: 13px; color: #c9d1d9; line-height: 1.7; }
+
+    /* Memo tip */
+    .memo-tip {
+      background: #161b22;
+      border: 1px solid #e3b341;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .memo-tip .memo-icon { font-size: 16px; margin-right: 6px; }
+    .memo-tip strong { color: #e3b341; }
+
+    #nav {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #161b22cc;
+      backdrop-filter: blur(8px);
+      border: 1px solid #30363d;
+      border-radius: 40px;
+      padding: 10px 24px;
+      z-index: 1000;
+    }
+    #nav button {
+      background: none;
+      border: none;
+      color: #8b949e;
+      cursor: pointer;
+      font-size: 20px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color .2s, background .2s;
+    }
+    #nav button:hover:not(:disabled) { color: #e6edf3; background: #21262d; }
+    #nav button:disabled { opacity: 0.3; cursor: default; }
+    #counter { font-size: 13px; color: #8b949e; min-width: 64px; text-align: center; }
+
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      background: #f0db4f;
+      transition: width .3s ease;
+      z-index: 999;
+    }
+
+    #hint { position: fixed; bottom: 20px; right: 24px; font-size: 11px; color: #484f58; }
+
+    .slide::-webkit-scrollbar { width: 6px; }
+    .slide::-webkit-scrollbar-track { background: transparent; }
+    .slide::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="deck">
+
+  <!-- ══════ SLIDE 0 — TITLE ══════ -->
+  <div class="slide title-slide active" id="s0">
+    <div class="js-logo">⚡</div>
+    <h1>How JavaScript Code Is Executed</h1>
+    <p class="subtitle">A senior-level deep dive into Execution Contexts, Call Stack, Hoisting, Scope Chain, Closures, Event Loop, and everything behind the scenes when JS runs your code.</p>
+    <div class="topic-chips">
+      <span class="chip">Execution Context</span>
+      <span class="chip">Call Stack</span>
+      <span class="chip">Memory Creation Phase</span>
+      <span class="chip">Code Execution Phase</span>
+      <span class="chip">Hoisting</span>
+      <span class="chip">Scope Chain</span>
+      <span class="chip">Variable Environment</span>
+      <span class="chip">Closures</span>
+      <span class="chip">Event Loop</span>
+      <span class="chip">Interview Q&amp;A</span>
+      <span class="chip">Memoization Tips</span>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 1 — EVERYTHING IS EXECUTION CONTEXT ══════ -->
+  <div class="slide" id="s1">
+    <div class="slide-header">
+      <span class="topic-badge">01</span>
+      <h1>Everything in JS Happens Inside an Execution Context</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-yellow">
+          <h3>What Is an Execution Context?</h3>
+          <p>An <strong>Execution Context (EC)</strong> is a container where JavaScript code is evaluated and executed. Think of it as a box with two components:</p>
+          <ul>
+            <li><strong>Memory Component</strong> (Variable Environment) — stores variables and functions as key-value pairs</li>
+            <li><strong>Code Component</strong> (Thread of Execution) — code is executed one line at a time</li>
+          </ul>
+        </div>
+        <div class="card accent-orange">
+          <h3>Key Facts</h3>
+          <ul>
+            <li>JavaScript is a <strong>synchronous, single-threaded</strong> language</li>
+            <li>Single-threaded = one command at a time</li>
+            <li>Synchronous = in a specific order (line by line)</li>
+            <li>It can only execute one thing at a time and in a defined sequence</li>
+            <li>Async behavior is achieved via the <strong>Event Loop</strong> (Web APIs + Callback Queue)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mem-diagram">
+        <div class="mem-col">
+          <div class="mem-col-header memory">Memory Component (Variable Environment)</div>
+          <div class="mem-row"><span class="mem-key">key</span> <span class="mem-val">: value</span></div>
+          <div class="mem-row"><span class="mem-key">a</span> <span class="mem-val">: 10</span></div>
+          <div class="mem-row"><span class="mem-key">fn</span> <span class="mem-val">: { ... }</span></div>
+        </div>
+        <div class="mem-col">
+          <div class="mem-col-header code">Code Component (Thread of Execution)</div>
+          <div class="mem-row" style="flex-direction:column; color:#c9d1d9; font-size:12px; gap:4px;">
+            <span>var a = 10; &nbsp; ← <span style="color:#3fb950;">line 1</span></span>
+            <span>function fn() { ... } &nbsp; ← <span style="color:#3fb950;">line 2</span></span>
+            <span>fn(); &nbsp; ← <span style="color:#3fb950;">line 3</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> Remember as <em>"Memory + Code"</em> — every EC is simply a two-column table: left side stores variables, right side runs code line-by-line.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 2 — TWO PHASES ══════ -->
+  <div class="slide" id="s2">
+    <div class="slide-header">
+      <span class="topic-badge">02</span>
+      <h1>Two Phases of Execution Context</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-green">
+          <h3>Phase 1: Memory Creation (Hoisting Phase)</h3>
+          <ul>
+            <li>JS engine <strong>skims through the entire code</strong> before executing a single line</li>
+            <li>Allocates memory to all variables and functions</li>
+            <li>Variables declared with <code>var</code> → stored as <code>undefined</code></li>
+            <li>Function declarations → <strong>entire function body</strong> is stored</li>
+            <li><code>let</code> / <code>const</code> → allocated but in <strong>Temporal Dead Zone (TDZ)</strong> — not initialized</li>
+            <li>This is why <strong>hoisting</strong> works — memory is allocated before code runs</li>
+          </ul>
+        </div>
+        <div class="card accent-blue">
+          <h3>Phase 2: Code Execution</h3>
+          <ul>
+            <li>JS goes through the code <strong>line by line</strong></li>
+            <li>Variables are assigned their actual values (replacing <code>undefined</code>)</li>
+            <li>When a function is <strong>invoked</strong>, a <strong>brand-new Execution Context</strong> is created inside the current one</li>
+            <li>This new EC also has its own Memory + Code phases</li>
+            <li>Once function completes, its EC is <strong>destroyed</strong> and control returns to the parent</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="kw">var</span> <span class="var">n</span> = <span class="num">2</span>;
+<span class="kw">function</span> <span class="fn">square</span>(<span class="var">num</span>) {
+  <span class="kw">var</span> <span class="var">ans</span> = <span class="var">num</span> * <span class="var">num</span>;
+  <span class="kw">return</span> <span class="var">ans</span>;
+}
+<span class="kw">var</span> <span class="var">square2</span> = <span class="fn">square</span>(<span class="var">n</span>);
+<span class="kw">var</span> <span class="var">square4</span> = <span class="fn">square</span>(<span class="num">4</span>);
+
+<span class="cmt">// ─── Phase 1 (Memory Creation) ───</span>
+<span class="cmt">//   n       → undefined</span>
+<span class="cmt">//   square  → function body { ... }</span>
+<span class="cmt">//   square2 → undefined</span>
+<span class="cmt">//   square4 → undefined</span>
+
+<span class="cmt">// ─── Phase 2 (Code Execution) ───</span>
+<span class="cmt">//   n       → 2</span>
+<span class="cmt">//   square(n) invoked → new EC created</span>
+<span class="cmt">//   square2 → 4</span>
+<span class="cmt">//   square4 → 16</span></pre>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"Scan first, run second"</em> — Phase 1 allocates memory (var = undefined, function = full body), Phase 2 executes code top-to-bottom.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 3 — STEP-BY-STEP WALKTHROUGH ══════ -->
+  <div class="slide" id="s3">
+    <div class="slide-header">
+      <span class="topic-badge">03</span>
+      <h1>Step-by-Step: Code Execution Walkthrough</h1>
+    </div>
+    <div class="content">
+      <div class="code-block">
+        <pre><span class="kw">var</span> <span class="var">n</span> = <span class="num">2</span>;
+<span class="kw">function</span> <span class="fn">square</span>(<span class="var">num</span>) {
+  <span class="kw">var</span> <span class="var">ans</span> = <span class="var">num</span> * <span class="var">num</span>;
+  <span class="kw">return</span> <span class="var">ans</span>;
+}
+<span class="kw">var</span> <span class="var">square2</span> = <span class="fn">square</span>(<span class="var">n</span>);
+<span class="kw">var</span> <span class="var">square4</span> = <span class="fn">square</span>(<span class="num">4</span>);</pre>
+      </div>
+      <div class="three-col">
+        <div class="card accent-yellow">
+          <h3>Step 1: Global EC Created</h3>
+          <p><strong>Memory Phase:</strong></p>
+          <ul>
+            <li><code>n</code> → <code>undefined</code></li>
+            <li><code>square</code> → <code>{ entire fn body }</code></li>
+            <li><code>square2</code> → <code>undefined</code></li>
+            <li><code>square4</code> → <code>undefined</code></li>
+          </ul>
+        </div>
+        <div class="card accent-green">
+          <h3>Step 2: Code Execution Begins</h3>
+          <p><strong>Line 1:</strong> <code>n = 2</code> replaces undefined</p>
+          <p><strong>Line 2-5:</strong> Function declaration — nothing to execute, already in memory</p>
+          <p><strong>Line 6:</strong> <code>square(n)</code> invoked → new EC is created!</p>
+        </div>
+        <div class="card accent-blue">
+          <h3>Step 3: Function EC for square(2)</h3>
+          <p><strong>Memory:</strong> <code>num → undefined</code>, <code>ans → undefined</code></p>
+          <p><strong>Execution:</strong> <code>num = 2</code>, <code>ans = 2*2 = 4</code></p>
+          <p><strong>Return:</strong> <code>4</code> → control returns to Global EC, <code>square2 = 4</code></p>
+          <p style="color:#f85149; font-size:12px;">Function EC is <strong>deleted</strong> after return</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card accent-purple">
+          <h3>Step 4: square(4) → Another Function EC</h3>
+          <ul>
+            <li><strong>Memory:</strong> <code>num → undefined</code>, <code>ans → undefined</code></li>
+            <li><strong>Execution:</strong> <code>num = 4</code>, <code>ans = 4*4 = 16</code></li>
+            <li><strong>Return:</strong> <code>16</code> → <code>square4 = 16</code></li>
+            <li>Function EC is destroyed again</li>
+          </ul>
+        </div>
+        <div class="card accent-red">
+          <h3>Step 5: Program Ends</h3>
+          <ul>
+            <li>Final state: <code>n=2</code>, <code>square2=4</code>, <code>square4=16</code></li>
+            <li>The <strong>Global Execution Context</strong> is also popped off the Call Stack</li>
+            <li>Call Stack is now empty — program terminates</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 4 — CALL STACK ══════ -->
+  <div class="slide" id="s4">
+    <div class="slide-header">
+      <span class="topic-badge">04</span>
+      <h1>The Call Stack — Managing Execution Contexts</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-red">
+          <h3>What Is the Call Stack?</h3>
+          <ul>
+            <li>A <strong>stack data structure</strong> (LIFO) that manages Execution Contexts</li>
+            <li>When JS program starts → <strong>Global Execution Context (GEC)</strong> is pushed onto the stack</li>
+            <li>When a function is invoked → its <strong>Function Execution Context (FEC)</strong> is pushed on top</li>
+            <li>When function returns → its FEC is <strong>popped off</strong></li>
+            <li>When entire program finishes → GEC is popped off → stack is empty</li>
+          </ul>
+          <p style="margin-top:8px;"><strong>Other names:</strong> Execution Context Stack, Program Stack, Control Stack, Runtime Stack, Machine Stack</p>
+        </div>
+        <div>
+          <h3 style="text-align:center; margin-bottom:12px; color:#f85149;">Call Stack During square(n)</h3>
+          <div class="call-stack">
+            <div class="stack-frame gec">Global Execution Context (GEC)</div>
+            <div class="stack-frame fec">square(2) — Function EC</div>
+          </div>
+          <p style="text-align:center; margin-top:16px; font-size:12px; color:#8b949e;">← TOP of stack (currently executing)</p>
+          <h3 style="text-align:center; margin-top:20px; margin-bottom:12px; color:#d2a8ff;">After square(2) returns, square(4) called</h3>
+          <div class="call-stack">
+            <div class="stack-frame gec">Global Execution Context (GEC)</div>
+            <div class="stack-frame fec2">square(4) — Function EC</div>
+          </div>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// Stack trace in action — you see this on every Error!</span>
+<span class="kw">function</span> <span class="fn">c</span>() { <span class="kw">throw new</span> <span class="cls">Error</span>(<span class="str">"boom"</span>); }
+<span class="kw">function</span> <span class="fn">b</span>() { <span class="fn">c</span>(); }
+<span class="kw">function</span> <span class="fn">a</span>() { <span class="fn">b</span>(); }
+<span class="fn">a</span>();
+
+<span class="cmt">// Error: boom</span>
+<span class="cmt">//   at c (...)      ← top of call stack</span>
+<span class="cmt">//   at b (...)</span>
+<span class="cmt">//   at a (...)</span>
+<span class="cmt">//   at &lt;anonymous&gt;  ← Global EC</span></pre>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"Stack = history of who called whom"</em>. The call stack trace you see in errors IS the call stack. Bottom = GEC, Top = currently executing function.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 5 — HOISTING IN DEPTH ══════ -->
+  <div class="slide" id="s5">
+    <div class="slide-header">
+      <span class="topic-badge">05</span>
+      <h1>Hoisting — Why It Works (Memory Creation Phase)</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-green">
+          <h3>Hoisting Explained</h3>
+          <p>Hoisting is NOT "moving declarations to the top." It's a <strong>consequence of the Memory Creation Phase</strong>. During Phase 1, the engine allocates memory for all declarations before executing any code.</p>
+          <ul>
+            <li><code>var</code> → memory allocated, initialized to <code>undefined</code></li>
+            <li><code>function declaration</code> → entire function body stored in memory</li>
+            <li><code>let</code> / <code>const</code> → memory allocated but NOT initialized (TDZ)</li>
+            <li><code>function expression</code> / <code>arrow function</code> → treated as variables, NOT hoisted as functions</li>
+          </ul>
+        </div>
+        <div class="card accent-red">
+          <h3>The Temporal Dead Zone (TDZ)</h3>
+          <p>The time between <code>let</code>/<code>const</code> being hoisted (memory allocated) and being initialized (actual assignment line). Accessing them in TDZ throws <code>ReferenceError</code>.</p>
+          <ul>
+            <li>TDZ starts at the beginning of the scope</li>
+            <li>TDZ ends when the variable is initialized</li>
+            <li>This is by design — catches bugs that <code>var</code> silently allowed</li>
+          </ul>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── var hoisting ───</span>
+console.<span class="fn">log</span>(<span class="var">x</span>);   <span class="out">// undefined</span>  <span class="cmt">← not an error!</span>
+<span class="kw">var</span> <span class="var">x</span> = <span class="num">7</span>;
+console.<span class="fn">log</span>(<span class="var">x</span>);   <span class="out">// 7</span>
+
+<span class="cmt">// ─── function hoisting ───</span>
+<span class="fn">greet</span>();           <span class="out">// "Hello!"</span>  <span class="cmt">← works!</span>
+<span class="kw">function</span> <span class="fn">greet</span>() {
+  console.<span class="fn">log</span>(<span class="str">"Hello!"</span>);
+}
+
+<span class="cmt">// ─── function expression — NOT hoisted ───</span>
+<span class="fn">sayBye</span>();          <span class="out">// TypeError: sayBye is not a function</span>
+<span class="kw">var</span> <span class="var">sayBye</span> = <span class="kw">function</span>() { console.<span class="fn">log</span>(<span class="str">"Bye"</span>); };</pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// ─── let / const — Temporal Dead Zone ───</span>
+console.<span class="fn">log</span>(<span class="var">a</span>);   <span class="out">// ReferenceError: Cannot access 'a' before initialization</span>
+<span class="kw">let</span> <span class="var">a</span> = <span class="num">10</span>;
+
+console.<span class="fn">log</span>(<span class="var">b</span>);   <span class="out">// ReferenceError</span>
+<span class="kw">const</span> <span class="var">b</span> = <span class="num">20</span>;
+
+<span class="cmt">// ─── Arrow function — treated like variable ───</span>
+console.<span class="fn">log</span>(<span class="var">add</span>);  <span class="out">// undefined</span> <span class="cmt">(with var)</span>
+<span class="fn">add</span>(<span class="num">1</span>,<span class="num">2</span>);          <span class="out">// TypeError: add is not a function</span>
+<span class="kw">var</span> <span class="var">add</span> = (<span class="var">a</span>, <span class="var">b</span>) => <span class="var">a</span> + <span class="var">b</span>;
+
+<span class="cmt">// ─── let arrow — TDZ ───</span>
+<span class="fn">multiply</span>(<span class="num">2</span>,<span class="num">3</span>);    <span class="out">// ReferenceError</span>
+<span class="kw">let</span> <span class="var">multiply</span> = (<span class="var">a</span>, <span class="var">b</span>) => <span class="var">a</span> * <span class="var">b</span>;</pre>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"var = undefined, function = full body, let/const = TDZ"</em>. That's all you need for any hoisting interview question.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 6 — SCOPE CHAIN & LEXICAL ENVIRONMENT ══════ -->
+  <div class="slide" id="s6">
+    <div class="slide-header">
+      <span class="topic-badge">06</span>
+      <h1>Scope Chain &amp; Lexical Environment</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-purple">
+          <h3>Lexical Environment</h3>
+          <p>Every Execution Context has a <strong>Lexical Environment</strong> which consists of:</p>
+          <ul>
+            <li><strong>Local Memory</strong> (variables/functions in the current scope)</li>
+            <li><strong>Reference to the Lexical Environment of its parent</strong></li>
+          </ul>
+          <p><em>Lexical</em> means "in hierarchy" or "in order." A function's lexical environment is determined by <strong>where it is physically written</strong> in the code, NOT where it's called from.</p>
+        </div>
+        <div class="card accent-cyan">
+          <h3>Scope Chain</h3>
+          <p>When JS needs a variable, it looks in the <strong>local scope first</strong>. If not found, it follows the reference to the parent's Lexical Environment, then the grandparent's, all the way to the <strong>Global Lexical Environment</strong>. If still not found → <code>ReferenceError</code>.</p>
+          <p>This chain of references = <strong>Scope Chain</strong>.</p>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="kw">function</span> <span class="fn">a</span>() {
+  <span class="kw">var</span> <span class="var">x</span> = <span class="num">10</span>;
+  <span class="kw">function</span> <span class="fn">b</span>() {
+    <span class="kw">var</span> <span class="var">y</span> = <span class="num">20</span>;
+    <span class="kw">function</span> <span class="fn">c</span>() {
+      <span class="kw">var</span> <span class="var">z</span> = <span class="num">30</span>;
+      console.<span class="fn">log</span>(<span class="var">x</span> + <span class="var">y</span> + <span class="var">z</span>);  <span class="out">// 60</span>
+      <span class="cmt">// z found in c's local scope</span>
+      <span class="cmt">// y found in b's scope (parent)</span>
+      <span class="cmt">// x found in a's scope (grandparent)</span>
+    }
+    <span class="fn">c</span>();
+  }
+  <span class="fn">b</span>();
+}
+<span class="fn">a</span>();
+
+<span class="cmt">// Scope Chain for c(): c → b → a → Global</span>
+<span class="cmt">// If variable isn't in any of them → ReferenceError</span></pre>
+      </div>
+      <div class="exec-flow">
+        <div class="ef-step">
+          <div class="ef-phase">CHAIN</div>
+          <div class="ef-box cyan">c() local scope { z: 30 }</div>
+          <div class="ef-note">Check here first</div>
+        </div>
+        <div class="ef-arrow">↓ parent reference</div>
+        <div class="ef-step">
+          <div class="ef-phase"></div>
+          <div class="ef-box purple">b() scope { y: 20 }</div>
+          <div class="ef-note">Then here</div>
+        </div>
+        <div class="ef-arrow">↓ parent reference</div>
+        <div class="ef-step">
+          <div class="ef-phase"></div>
+          <div class="ef-box blue">a() scope { x: 10 }</div>
+          <div class="ef-note">Then here</div>
+        </div>
+        <div class="ef-arrow">↓ parent reference</div>
+        <div class="ef-step">
+          <div class="ef-phase"></div>
+          <div class="ef-box green">Global scope { a: fn }</div>
+          <div class="ef-note">Last resort → if not found: ReferenceError</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 7 — CLOSURES ══════ -->
+  <div class="slide" id="s7">
+    <div class="slide-header">
+      <span class="topic-badge">07</span>
+      <h1>Closures — Functions Remember Their Scope</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-pink">
+          <h3>What Is a Closure?</h3>
+          <p>A <strong>closure</strong> is a function bundled together with its <strong>lexical environment</strong>. When a function is returned from another function, it carries a reference to its parent's scope — even after the parent function has finished executing and its EC is destroyed.</p>
+          <ul>
+            <li>Closure = Function + Lexical Scope of its parent</li>
+            <li>The <strong>returned function "closes over"</strong> the variables of the outer function</li>
+            <li>Those variables are <strong>not garbage collected</strong> because the closure still references them</li>
+          </ul>
+        </div>
+        <div class="card accent-purple">
+          <h3>Why Closures Matter (10+ YOE Perspective)</h3>
+          <ul>
+            <li><strong>Data encapsulation</strong> — create private variables</li>
+            <li><strong>Currying &amp; Partial application</strong></li>
+            <li><strong>Memoization</strong> (caching results)</li>
+            <li><strong>Module pattern</strong> (pre-ES6 modules)</li>
+            <li><strong>Event handlers &amp; callbacks</strong> — capturing state</li>
+            <li><strong>Iterators &amp; generators</strong> internally use closures</li>
+            <li><strong>React hooks</strong> (useState, useEffect) rely heavily on closures</li>
+          </ul>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Basic Closure ───</span>
+<span class="kw">function</span> <span class="fn">outer</span>() {
+  <span class="kw">let</span> <span class="var">count</span> = <span class="num">0</span>;   <span class="cmt">// enclosed variable</span>
+  <span class="kw">return function</span> <span class="fn">inner</span>() {
+    <span class="var">count</span>++;
+    console.<span class="fn">log</span>(<span class="var">count</span>);
+  };
+}
+
+<span class="kw">const</span> <span class="var">counter</span> = <span class="fn">outer</span>();  <span class="cmt">// outer() is done, EC destroyed</span>
+<span class="var">counter</span>();  <span class="out">// 1</span>  <span class="cmt">← but count is still accessible!</span>
+<span class="var">counter</span>();  <span class="out">// 2</span>
+<span class="var">counter</span>();  <span class="out">// 3</span>
+
+<span class="cmt">// counter has a closure over 'count'</span>
+<span class="cmt">// You can verify: console.dir(counter)</span>
+<span class="cmt">// → [[Scopes]] → Closure (outer) { count: 3 }</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Classic Interview: Loop + Closure ───</span>
+<span class="kw">for</span> (<span class="kw">var</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> <= <span class="num">3</span>; <span class="var">i</span>++) {
+  <span class="fn">setTimeout</span>(<span class="kw">function</span>() {
+    console.<span class="fn">log</span>(<span class="var">i</span>);
+  }, <span class="var">i</span> * <span class="num">1000</span>);
+}
+<span class="out">// Output: 4, 4, 4</span>  <span class="cmt">← all share same 'i' (var = function scoped)</span>
+
+<span class="cmt">// ─── Fix 1: Use let (block scoped) ───</span>
+<span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> <= <span class="num">3</span>; <span class="var">i</span>++) {
+  <span class="fn">setTimeout</span>(() => console.<span class="fn">log</span>(<span class="var">i</span>), <span class="var">i</span> * <span class="num">1000</span>);
+}
+<span class="out">// Output: 1, 2, 3</span>  <span class="cmt">← each iteration has its own 'i'</span>
+
+<span class="cmt">// ─── Fix 2: IIFE closure ───</span>
+<span class="kw">for</span> (<span class="kw">var</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> <= <span class="num">3</span>; <span class="var">i</span>++) {
+  (<span class="kw">function</span>(<span class="var">j</span>) {
+    <span class="fn">setTimeout</span>(() => console.<span class="fn">log</span>(<span class="var">j</span>), <span class="var">j</span> * <span class="num">1000</span>);
+  })(<span class="var">i</span>);
+}
+<span class="out">// Output: 1, 2, 3</span></pre>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"A closure is not a snapshot — it's a live reference."</em> Mutations to the enclosed variable are reflected. That's why the loop+var prints 4,4,4.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 8 — TYPES OF EXECUTION CONTEXT ══════ -->
+  <div class="slide" id="s8">
+    <div class="slide-header">
+      <span class="topic-badge">08</span>
+      <h1>Types of Execution Context</h1>
+    </div>
+    <div class="content">
+      <div class="three-col">
+        <div class="card accent-green">
+          <h3>1. Global Execution Context (GEC)</h3>
+          <ul>
+            <li>Created when JS file starts running</li>
+            <li>Only <strong>ONE</strong> per program</li>
+            <li>Creates the <code>window</code> object (browser) or <code>global</code> (Node.js)</li>
+            <li>Sets <code>this</code> to the global object</li>
+            <li>All top-level code runs inside GEC</li>
+            <li>Pushed first onto the Call Stack</li>
+          </ul>
+        </div>
+        <div class="card accent-blue">
+          <h3>2. Function Execution Context (FEC)</h3>
+          <ul>
+            <li>Created every time a function is <strong>invoked</strong> (not declared)</li>
+            <li>Each invocation = <strong>new EC</strong> (even same function)</li>
+            <li>Has its own Memory + Code phases</li>
+            <li><code>this</code> depends on how the function is called</li>
+            <li>Destroyed after function returns</li>
+            <li>Can be many FECs (nested function calls)</li>
+          </ul>
+        </div>
+        <div class="card accent-purple">
+          <h3>3. Eval Execution Context</h3>
+          <ul>
+            <li>Created when code inside <code>eval()</code> runs</li>
+            <li><strong>Never use eval()</strong> — security risk, poor performance</li>
+            <li>Creates its own EC with own variable scope</li>
+            <li>Can access calling context's scope</li>
+            <li>Mentioned for completeness — avoid in production</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// Demonstrating: same function, different ECs</span>
+<span class="kw">function</span> <span class="fn">multiply</span>(<span class="var">a</span>, <span class="var">b</span>) {
+  <span class="kw">var</span> <span class="var">result</span> = <span class="var">a</span> * <span class="var">b</span>;        <span class="cmt">// each call has its OWN 'result'</span>
+  <span class="kw">return</span> <span class="var">result</span>;
+}
+
+<span class="kw">var</span> <span class="var">r1</span> = <span class="fn">multiply</span>(<span class="num">3</span>, <span class="num">4</span>);    <span class="cmt">// EC #1 → result=12 → destroyed</span>
+<span class="kw">var</span> <span class="var">r2</span> = <span class="fn">multiply</span>(<span class="num">5</span>, <span class="num">6</span>);    <span class="cmt">// EC #2 → result=30 → destroyed</span>
+
+console.<span class="fn">log</span>(<span class="var">r1</span>, <span class="var">r2</span>);         <span class="out">// 12 30</span>
+
+<span class="cmt">// EC #1 and EC #2 are completely independent</span>
+<span class="cmt">// They don't share 'result' — each has its own copy</span></pre>
+      </div>
+      <div class="two-col">
+        <div class="card accent-orange">
+          <h3><code>this</code> in Different Contexts</h3>
+          <table>
+            <tr><th>Context</th><th><code>this</code> points to</th></tr>
+            <tr><td>Global (non-strict)</td><td><code>window</code> / <code>global</code></td></tr>
+            <tr><td>Global (strict)</td><td><code>undefined</code></td></tr>
+            <tr><td>Object method</td><td>The object</td></tr>
+            <tr><td>Arrow function</td><td>Lexically inherited <code>this</code></td></tr>
+            <tr><td>Constructor (<code>new</code>)</td><td>Newly created object</td></tr>
+            <tr><td><code>call / apply / bind</code></td><td>Explicitly set</td></tr>
+          </table>
+        </div>
+        <div class="card accent-yellow">
+          <h3>window === this (Global EC)</h3>
+          <p>In the browser's Global EC:</p>
+          <ul>
+            <li><code>this === window</code> → <code>true</code></li>
+            <li><code>var a = 10</code> → <code>window.a === 10</code> → <code>true</code></li>
+            <li><code>let b = 20</code> → <code>window.b === undefined</code> (let/const don't attach to window)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 9 — THE EVENT LOOP ══════ -->
+  <div class="slide" id="s9">
+    <div class="slide-header">
+      <span class="topic-badge">09</span>
+      <h1>The Event Loop — Async Execution Model</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-cyan">
+          <h3>Why Do We Need an Event Loop?</h3>
+          <p>JavaScript is <strong>single-threaded</strong>. It has only ONE call stack. Without the event loop, any async operation (network call, timer, DOM event) would <strong>block</strong> the entire program. The Event Loop bridges the gap between JS's synchronous nature and the need for async operations.</p>
+        </div>
+        <div class="card accent-orange">
+          <h3>Key Components</h3>
+          <ul>
+            <li><strong>Call Stack</strong> — where JS executes synchronous code</li>
+            <li><strong>Web APIs</strong> — browser-provided (setTimeout, fetch, DOM events) — run outside JS engine</li>
+            <li><strong>Callback Queue (Task Queue)</strong> — callbacks from setTimeout, setInterval, DOM events</li>
+            <li><strong>Microtask Queue</strong> — Promises (.then, .catch, .finally), MutationObserver, queueMicrotask()</li>
+            <li><strong>Event Loop</strong> — continuously checks: <em>"Is the Call Stack empty? If yes, push the next callback."</em></li>
+          </ul>
+        </div>
+      </div>
+      <div class="exec-flow">
+        <div class="ef-step">
+          <div class="ef-phase">SYNC CODE</div>
+          <div class="ef-box yellow">Call Stack (JS Engine)</div>
+          <div class="ef-note">Synchronous code executes here first</div>
+        </div>
+        <div class="ef-arrow">↓ async ops go to Web APIs</div>
+        <div class="ef-step">
+          <div class="ef-phase">BROWSER</div>
+          <div class="ef-box orange">Web APIs (setTimeout, fetch, DOM events)</div>
+          <div class="ef-note">Run outside the JS thread, in parallel</div>
+        </div>
+        <div class="ef-arrow">↓ callback ready</div>
+        <div class="ef-step">
+          <div class="ef-phase">QUEUES</div>
+          <div class="ef-box purple">Microtask Queue (Promises) — HIGHER PRIORITY</div>
+          <div class="ef-note">Drained completely before any macrotask</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase"></div>
+          <div class="ef-box blue">Callback Queue / Task Queue (setTimeout, events)</div>
+          <div class="ef-note">Processed one at a time between microtask drains</div>
+        </div>
+        <div class="ef-arrow">↓ Event Loop: "Is Call Stack empty?"</div>
+        <div class="ef-step">
+          <div class="ef-phase">LOOP</div>
+          <div class="ef-box green">Event Loop pushes callback → Call Stack</div>
+          <div class="ef-note">Only when stack is empty</div>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"Microtasks starve Macrotasks."</em> Microtask queue is drained COMPLETELY before ONE macrotask runs. If microtasks keep adding more microtasks, macrotasks never execute.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 10 — EVENT LOOP CODE EXAMPLE ══════ -->
+  <div class="slide" id="s10">
+    <div class="slide-header">
+      <span class="topic-badge">10</span>
+      <h1>Event Loop — Code Example &amp; Output</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Predict the output ───</span>
+console.<span class="fn">log</span>(<span class="str">"1: Start"</span>);
+
+<span class="fn">setTimeout</span>(<span class="kw">function</span>() {
+  console.<span class="fn">log</span>(<span class="str">"2: setTimeout callback"</span>);
+}, <span class="num">0</span>);
+
+<span class="cls">Promise</span>.<span class="fn">resolve</span>().<span class="fn">then</span>(<span class="kw">function</span>() {
+  console.<span class="fn">log</span>(<span class="str">"3: Promise.then"</span>);
+});
+
+<span class="fn">queueMicrotask</span>(<span class="kw">function</span>() {
+  console.<span class="fn">log</span>(<span class="str">"4: queueMicrotask"</span>);
+});
+
+console.<span class="fn">log</span>(<span class="str">"5: End"</span>);
+
+<span class="cmt">// ─── Output ───</span>
+<span class="out">// 1: Start</span>
+<span class="out">// 5: End</span>
+<span class="out">// 3: Promise.then</span>
+<span class="out">// 4: queueMicrotask</span>
+<span class="out">// 2: setTimeout callback</span></pre>
+        </div>
+        <div class="card accent-yellow">
+          <h3>Step-by-Step Explanation</h3>
+          <ol>
+            <li><code>"1: Start"</code> — synchronous, runs immediately</li>
+            <li><code>setTimeout(..., 0)</code> — callback sent to Web API → after 0ms → <strong>Callback Queue</strong></li>
+            <li><code>Promise.resolve().then()</code> — callback → <strong>Microtask Queue</strong></li>
+            <li><code>queueMicrotask()</code> — callback → <strong>Microtask Queue</strong></li>
+            <li><code>"5: End"</code> — synchronous, runs immediately</li>
+            <li>Call Stack is now empty → Event Loop checks:</li>
+            <li>Microtask Queue first → <code>"3: Promise.then"</code> then <code>"4: queueMicrotask"</code></li>
+            <li>Microtask Queue empty → Callback Queue → <code>"2: setTimeout callback"</code></li>
+          </ol>
+          <p style="margin-top:8px; color:#f85149;"><strong>Key Insight:</strong> <code>setTimeout(fn, 0)</code> does NOT mean "run immediately." It means "run as soon as the call stack is empty AND all microtasks are done."</p>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// ─── Advanced: Nested microtasks ───</span>
+console.<span class="fn">log</span>(<span class="str">"A"</span>);
+
+<span class="fn">setTimeout</span>(() => console.<span class="fn">log</span>(<span class="str">"B"</span>), <span class="num">0</span>);
+
+<span class="cls">Promise</span>.<span class="fn">resolve</span>()
+  .<span class="fn">then</span>(() => {
+    console.<span class="fn">log</span>(<span class="str">"C"</span>);
+    <span class="cls">Promise</span>.<span class="fn">resolve</span>().<span class="fn">then</span>(() => console.<span class="fn">log</span>(<span class="str">"D"</span>));  <span class="cmt">// microtask from inside microtask</span>
+  });
+
+console.<span class="fn">log</span>(<span class="str">"E"</span>);
+
+<span class="out">// Output: A → E → C → D → B</span>
+<span class="cmt">// D runs before B because microtask queue is fully drained (including newly added microtasks)</span>
+<span class="cmt">// before the event loop picks from the callback queue</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 11 — var vs let vs const UNDER THE HOOD ══════ -->
+  <div class="slide" id="s11">
+    <div class="slide-header">
+      <span class="topic-badge">11</span>
+      <h1>var vs let vs const — Execution Context Perspective</h1>
+    </div>
+    <div class="content">
+      <table>
+        <tr>
+          <th>Feature</th>
+          <th><code>var</code></th>
+          <th><code>let</code></th>
+          <th><code>const</code></th>
+        </tr>
+        <tr>
+          <td>Scope</td>
+          <td>Function-scoped</td>
+          <td>Block-scoped</td>
+          <td>Block-scoped</td>
+        </tr>
+        <tr>
+          <td>Hoisting</td>
+          <td>Hoisted + initialized to <code>undefined</code></td>
+          <td>Hoisted but NOT initialized (TDZ)</td>
+          <td>Hoisted but NOT initialized (TDZ)</td>
+        </tr>
+        <tr>
+          <td>Re-declaration</td>
+          <td>✅ Allowed in same scope</td>
+          <td>❌ SyntaxError</td>
+          <td>❌ SyntaxError</td>
+        </tr>
+        <tr>
+          <td>Re-assignment</td>
+          <td>✅ Allowed</td>
+          <td>✅ Allowed</td>
+          <td>❌ TypeError</td>
+        </tr>
+        <tr>
+          <td>Stored in</td>
+          <td>Global object (<code>window</code>)</td>
+          <td>Separate TDZ memory (Script scope)</td>
+          <td>Separate TDZ memory (Script scope)</td>
+        </tr>
+        <tr>
+          <td>Temporal Dead Zone</td>
+          <td>No</td>
+          <td>Yes — from block start to declaration</td>
+          <td>Yes — from block start to declaration</td>
+        </tr>
+      </table>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── var: function scoped ───</span>
+<span class="kw">function</span> <span class="fn">testVar</span>() {
+  <span class="kw">if</span> (<span class="kw">true</span>) {
+    <span class="kw">var</span> <span class="var">x</span> = <span class="num">10</span>;
+  }
+  console.<span class="fn">log</span>(<span class="var">x</span>);  <span class="out">// 10</span>  <span class="cmt">← leaks out of if block!</span>
+}
+<span class="fn">testVar</span>();
+
+<span class="cmt">// ─── let: block scoped ───</span>
+<span class="kw">function</span> <span class="fn">testLet</span>() {
+  <span class="kw">if</span> (<span class="kw">true</span>) {
+    <span class="kw">let</span> <span class="var">y</span> = <span class="num">20</span>;
+  }
+  console.<span class="fn">log</span>(<span class="var">y</span>);  <span class="out">// ReferenceError: y is not defined</span>
+}
+<span class="fn">testLet</span>();</pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// ─── const with objects — reference is constant, not value ───</span>
+<span class="kw">const</span> <span class="var">person</span> = { <span class="var">name</span>: <span class="str">"Nitin"</span> };
+<span class="var">person</span>.<span class="var">name</span> = <span class="str">"Kumar"</span>;       <span class="out">// ✅ works — mutating property</span>
+<span class="var">person</span>.<span class="var">age</span> = <span class="num">30</span>;             <span class="out">// ✅ works — adding property</span>
+console.<span class="fn">log</span>(<span class="var">person</span>);          <span class="out">// { name: "Kumar", age: 30 }</span>
+
+<span class="var">person</span> = { <span class="var">name</span>: <span class="str">"New"</span> };    <span class="out">// ❌ TypeError — reassigning reference</span>
+
+<span class="cmt">// To truly freeze: Object.freeze(person)</span>
+<span class="kw">const</span> <span class="var">frozen</span> = <span class="cls">Object</span>.<span class="fn">freeze</span>({ <span class="var">a</span>: <span class="num">1</span> });
+<span class="var">frozen</span>.<span class="var">a</span> = <span class="num">2</span>;               <span class="out">// silently fails (strict: TypeError)</span>
+console.<span class="fn">log</span>(<span class="var">frozen</span>.<span class="var">a</span>);       <span class="out">// 1</span></pre>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"var → window, let/const → Script scope, all hoisted but only var is initialized."</em> Open browser DevTools → Sources → Scope panel to visually verify this.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 12 — FUNCTION INVOCATION PATTERNS ══════ -->
+  <div class="slide" id="s12">
+    <div class="slide-header">
+      <span class="topic-badge">12</span>
+      <h1>How Functions Create Execution Contexts</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-blue">
+          <h3>Nested Function Calls — Stack Growth</h3>
+          <p>Each nested call pushes a new EC onto the Call Stack. The stack grows deeper with each nested call and unwinds as functions return.</p>
+        </div>
+        <div class="card accent-red">
+          <h3>Stack Overflow</h3>
+          <p>The Call Stack has a <strong>finite size</strong> (~10,000–25,000 frames depending on browser). Infinite recursion causes <code>RangeError: Maximum call stack size exceeded</code>.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Nested calls: Call Stack visualization ───</span>
+<span class="kw">function</span> <span class="fn">first</span>() {
+  console.<span class="fn">log</span>(<span class="str">"first start"</span>);
+  <span class="fn">second</span>();
+  console.<span class="fn">log</span>(<span class="str">"first end"</span>);
+}
+
+<span class="kw">function</span> <span class="fn">second</span>() {
+  console.<span class="fn">log</span>(<span class="str">"second start"</span>);
+  <span class="fn">third</span>();
+  console.<span class="fn">log</span>(<span class="str">"second end"</span>);
+}
+
+<span class="kw">function</span> <span class="fn">third</span>() {
+  console.<span class="fn">log</span>(<span class="str">"third"</span>);
+}
+
+<span class="fn">first</span>();
+
+<span class="out">// Output:</span>
+<span class="out">// first start</span>
+<span class="out">// second start</span>
+<span class="out">// third</span>
+<span class="out">// second end</span>
+<span class="out">// first end</span></pre>
+        </div>
+        <div>
+          <h3 style="text-align:center; margin-bottom:12px; color:#58a6ff;">Call Stack at third()</h3>
+          <div class="call-stack">
+            <div class="stack-frame gec">Global EC</div>
+            <div class="stack-frame fec">first() EC</div>
+            <div class="stack-frame fec2">second() EC</div>
+            <div class="stack-frame" style="border-color:#f85149; color:#f85149;">third() EC ← TOP</div>
+          </div>
+          <p style="text-align:center; margin-top:14px; font-size:12px; color:#8b949e;">third() returns → popped → second() continues → popped → first() continues → popped → GEC popped</p>
+          <div class="code-block" style="margin-top:16px;">
+            <pre><span class="cmt">// ─── Stack Overflow ───</span>
+<span class="kw">function</span> <span class="fn">infinite</span>() {
+  <span class="fn">infinite</span>();  <span class="cmt">// no base case!</span>
+}
+<span class="fn">infinite</span>();
+<span class="out">// RangeError: Maximum call stack size exceeded</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 13 — RECURSION & CALL STACK ══════ -->
+  <div class="slide" id="s13">
+    <div class="slide-header">
+      <span class="topic-badge">13</span>
+      <h1>Recursion — ECs on the Call Stack</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Factorial with recursion ───</span>
+<span class="kw">function</span> <span class="fn">factorial</span>(<span class="var">n</span>) {
+  <span class="kw">if</span> (<span class="var">n</span> <= <span class="num">1</span>) <span class="kw">return</span> <span class="num">1</span>;         <span class="cmt">// base case</span>
+  <span class="kw">return</span> <span class="var">n</span> * <span class="fn">factorial</span>(<span class="var">n</span> - <span class="num">1</span>); <span class="cmt">// recursive case</span>
+}
+
+console.<span class="fn">log</span>(<span class="fn">factorial</span>(<span class="num">5</span>));  <span class="out">// 120</span>
+
+<span class="cmt">// Call Stack growth:</span>
+<span class="cmt">//   factorial(5)  →  5 * factorial(4)</span>
+<span class="cmt">//   factorial(4)  →  4 * factorial(3)</span>
+<span class="cmt">//   factorial(3)  →  3 * factorial(2)</span>
+<span class="cmt">//   factorial(2)  →  2 * factorial(1)</span>
+<span class="cmt">//   factorial(1)  →  returns 1  ← base case</span>
+<span class="cmt">// Stack unwinds: 1 → 2 → 6 → 24 → 120</span>
+
+<span class="cmt">// Each factorial() call = a new EC on the stack</span>
+<span class="cmt">// At peak: 5 ECs stacked (+ GEC = 6 total)</span></pre>
+        </div>
+        <div>
+          <h3 style="text-align:center; margin-bottom:12px; color:#f0db4f;">Stack at Peak (n=1)</h3>
+          <div class="call-stack">
+            <div class="stack-frame gec">Global EC</div>
+            <div class="stack-frame fec">factorial(5)</div>
+            <div class="stack-frame fec">factorial(4)</div>
+            <div class="stack-frame fec2">factorial(3)</div>
+            <div class="stack-frame fec2">factorial(2)</div>
+            <div class="stack-frame" style="border-color:#f85149; color:#f85149;">factorial(1) ← returns 1</div>
+          </div>
+          <div class="card accent-yellow" style="margin-top:16px;">
+            <h3>Tail Call Optimization (TCO)</h3>
+            <p>ES6 spec includes TCO — if a recursive call is the <strong>last operation</strong> (tail position), the engine can reuse the current stack frame. However, only <strong>Safari</strong> implements this. V8/SpiderMonkey do not.</p>
+            <pre style="font-family:Consolas; font-size:12px; color:#c9d1d9; margin-top:8px;"><span class="cmt">// Tail-recursive (optimizable in Safari):</span>
+<span class="kw">function</span> <span class="fn">factTail</span>(<span class="var">n</span>, <span class="var">acc</span> = <span class="num">1</span>) {
+  <span class="kw">if</span> (<span class="var">n</span> <= <span class="num">1</span>) <span class="kw">return</span> <span class="var">acc</span>;
+  <span class="kw">return</span> <span class="fn">factTail</span>(<span class="var">n</span> - <span class="num">1</span>, <span class="var">n</span> * <span class="var">acc</span>);
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 14 — HIGHER-ORDER FUNCTIONS & CALLBACKS EC ══════ -->
+  <div class="slide" id="s14">
+    <div class="slide-header">
+      <span class="topic-badge">14</span>
+      <h1>Higher-Order Functions &amp; Callback Execution</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-purple">
+          <h3>Higher-Order Function EC</h3>
+          <p>A function that takes another function as argument or returns one. The callback function gets its own EC when invoked. The parent function's EC stays on the stack while the callback runs.</p>
+        </div>
+        <div class="card accent-cyan">
+          <h3>Execution Flow</h3>
+          <ol>
+            <li><code>processArray</code> is invoked → EC created</li>
+            <li>Inside loop, <code>callback(item)</code> invoked → new EC per call</li>
+            <li>Callback EC destroyed after each return</li>
+            <li><code>processArray</code> EC destroyed when loop completes</li>
+          </ol>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// ─── Higher-Order Function: map reimplementation ───</span>
+<span class="kw">function</span> <span class="fn">myMap</span>(<span class="var">arr</span>, <span class="var">callback</span>) {
+  <span class="kw">const</span> <span class="var">result</span> = [];
+  <span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> < <span class="var">arr</span>.length; <span class="var">i</span>++) {
+    <span class="var">result</span>.<span class="fn">push</span>(<span class="fn">callback</span>(<span class="var">arr</span>[<span class="var">i</span>], <span class="var">i</span>));  <span class="cmt">// new EC for each callback call</span>
+  }
+  <span class="kw">return</span> <span class="var">result</span>;
+}
+
+<span class="kw">const</span> <span class="var">nums</span> = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>];
+<span class="kw">const</span> <span class="var">doubled</span> = <span class="fn">myMap</span>(<span class="var">nums</span>, (<span class="var">n</span>) => <span class="var">n</span> * <span class="num">2</span>);
+console.<span class="fn">log</span>(<span class="var">doubled</span>);  <span class="out">// [2, 4, 6, 8]</span>
+
+<span class="cmt">// Call Stack trace for doubled:</span>
+<span class="cmt">//  GEC → myMap() → callback(1) → pop → callback(2) → pop → callback(3) → pop → callback(4) → pop → myMap returns</span>
+
+<span class="cmt">// ─── Returning a function (Closure) ───</span>
+<span class="kw">function</span> <span class="fn">multiplier</span>(<span class="var">factor</span>) {
+  <span class="kw">return function</span>(<span class="var">num</span>) {
+    <span class="kw">return</span> <span class="var">num</span> * <span class="var">factor</span>;  <span class="cmt">// closure over 'factor'</span>
+  };
+}
+
+<span class="kw">const</span> <span class="var">double</span> = <span class="fn">multiplier</span>(<span class="num">2</span>);   <span class="cmt">// multiplier EC destroyed, but factor=2 lives in closure</span>
+<span class="kw">const</span> <span class="var">triple</span> = <span class="fn">multiplier</span>(<span class="num">3</span>);
+console.<span class="fn">log</span>(<span class="fn">double</span>(<span class="num">5</span>));  <span class="out">// 10</span>
+console.<span class="fn">log</span>(<span class="fn">triple</span>(<span class="num">5</span>));  <span class="out">// 15</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 15 — ASYNC/AWAIT EXECUTION ══════ -->
+  <div class="slide" id="s15">
+    <div class="slide-header">
+      <span class="topic-badge">15</span>
+      <h1>async/await — How It Interacts with the Call Stack</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-orange">
+          <h3>What Happens at <code>await</code>?</h3>
+          <ul>
+            <li><code>async function</code> returns a <strong>Promise</strong></li>
+            <li>When the engine hits <code>await</code>, it <strong>suspends</strong> the async function</li>
+            <li>The function's EC is <strong>popped off</strong> the call stack</li>
+            <li>Control returns to the caller — other synchronous code continues</li>
+            <li>When the awaited Promise resolves, the continuation is added to the <strong>Microtask Queue</strong></li>
+            <li>Event Loop pushes it back onto the Call Stack</li>
+          </ul>
+        </div>
+        <div class="card accent-green">
+          <h3>Key Insight</h3>
+          <p><code>await</code> does NOT block the thread. It's syntactic sugar over <code>Promise.then()</code>. Everything after <code>await</code> is wrapped in a <code>.then()</code> callback internally.</p>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// ─── Predict the output ───</span>
+<span class="kw">async function</span> <span class="fn">fetchData</span>() {
+  console.<span class="fn">log</span>(<span class="str">"1: fetchData start"</span>);
+
+  <span class="kw">const</span> <span class="var">data</span> = <span class="kw">await</span> <span class="cls">Promise</span>.<span class="fn">resolve</span>(<span class="str">"API Response"</span>);
+  <span class="cmt">// ↑ function suspends here, EC popped off stack</span>
+
+  console.<span class="fn">log</span>(<span class="str">"2: "</span> + <span class="var">data</span>);
+  <span class="kw">return</span> <span class="var">data</span>;
+}
+
+console.<span class="fn">log</span>(<span class="str">"3: Before call"</span>);
+<span class="kw">const</span> <span class="var">promise</span> = <span class="fn">fetchData</span>();
+console.<span class="fn">log</span>(<span class="str">"4: After call"</span>);
+
+<span class="out">// Output:</span>
+<span class="out">// 3: Before call</span>
+<span class="out">// 1: fetchData start</span>     <span class="cmt">← sync part of async fn runs immediately</span>
+<span class="out">// 4: After call</span>           <span class="cmt">← control returned to caller after await</span>
+<span class="out">// 2: API Response</span>         <span class="cmt">← microtask: continuation after await</span></pre>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// ─── async/await vs Promise.then — same thing ───</span>
+<span class="cmt">// These two are equivalent:</span>
+
+<span class="cmt">// Version 1: async/await</span>
+<span class="kw">async function</span> <span class="fn">getUser</span>() {
+  <span class="kw">const</span> <span class="var">res</span> = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"/api/user"</span>);
+  <span class="kw">const</span> <span class="var">user</span> = <span class="kw">await</span> <span class="var">res</span>.<span class="fn">json</span>();
+  <span class="kw">return</span> <span class="var">user</span>;
+}
+
+<span class="cmt">// Version 2: Promise chain (what the engine actually does)</span>
+<span class="kw">function</span> <span class="fn">getUser</span>() {
+  <span class="kw">return</span> <span class="fn">fetch</span>(<span class="str">"/api/user"</span>)
+    .<span class="fn">then</span>(<span class="var">res</span> => <span class="var">res</span>.<span class="fn">json</span>())
+    .<span class="fn">then</span>(<span class="var">user</span> => <span class="var">user</span>);
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 16 — MEMOIZATION PATTERN ══════ -->
+  <div class="slide" id="s16">
+    <div class="slide-header">
+      <span class="topic-badge">16</span>
+      <h1>Memoization — Closures in Action</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-yellow">
+          <h3>What Is Memoization?</h3>
+          <p><strong>Memoization</strong> is an optimization technique that caches the results of expensive function calls. When the same inputs occur again, the cached result is returned instead of recomputing. It leverages <strong>closures</strong> to persist the cache across calls.</p>
+        </div>
+        <div class="card accent-green">
+          <h3>When to Use</h3>
+          <ul>
+            <li><strong>Pure functions</strong> — same input always returns same output</li>
+            <li>Expensive computations (fibonacci, factorial, API deduplication)</li>
+            <li>Recursive algorithms with overlapping subproblems</li>
+            <li><strong>React:</strong> <code>useMemo</code>, <code>useCallback</code>, <code>React.memo</code> are memoization</li>
+          </ul>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Generic memoize function ───</span>
+<span class="kw">function</span> <span class="fn">memoize</span>(<span class="var">fn</span>) {
+  <span class="kw">const</span> <span class="var">cache</span> = <span class="kw">new</span> <span class="cls">Map</span>();  <span class="cmt">// closure variable!</span>
+
+  <span class="kw">return function</span>(...<span class="var">args</span>) {
+    <span class="kw">const</span> <span class="var">key</span> = <span class="cls">JSON</span>.<span class="fn">stringify</span>(<span class="var">args</span>);
+    <span class="kw">if</span> (<span class="var">cache</span>.<span class="fn">has</span>(<span class="var">key</span>)) {
+      console.<span class="fn">log</span>(<span class="str">"Cache HIT"</span>, <span class="var">key</span>);
+      <span class="kw">return</span> <span class="var">cache</span>.<span class="fn">get</span>(<span class="var">key</span>);
+    }
+    console.<span class="fn">log</span>(<span class="str">"Cache MISS"</span>, <span class="var">key</span>);
+    <span class="kw">const</span> <span class="var">result</span> = <span class="var">fn</span>.<span class="fn">apply</span>(<span class="kw">this</span>, <span class="var">args</span>);
+    <span class="var">cache</span>.<span class="fn">set</span>(<span class="var">key</span>, <span class="var">result</span>);
+    <span class="kw">return</span> <span class="var">result</span>;
+  };
+}
+
+<span class="kw">const</span> <span class="var">expensiveCalc</span> = <span class="fn">memoize</span>((<span class="var">n</span>) => {
+  console.<span class="fn">log</span>(<span class="str">"Computing..."</span>);
+  <span class="kw">return</span> <span class="var">n</span> * <span class="var">n</span>;
+});
+
+<span class="var">expensiveCalc</span>(<span class="num">5</span>);  <span class="out">// Cache MISS → Computing... → 25</span>
+<span class="var">expensiveCalc</span>(<span class="num">5</span>);  <span class="out">// Cache HIT → 25 (no recompute!)</span>
+<span class="var">expensiveCalc</span>(<span class="num">3</span>);  <span class="out">// Cache MISS → Computing... → 9</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Fibonacci without memoization: O(2^n) ───</span>
+<span class="kw">function</span> <span class="fn">fib</span>(<span class="var">n</span>) {
+  <span class="kw">if</span> (<span class="var">n</span> <= <span class="num">1</span>) <span class="kw">return</span> <span class="var">n</span>;
+  <span class="kw">return</span> <span class="fn">fib</span>(<span class="var">n</span> - <span class="num">1</span>) + <span class="fn">fib</span>(<span class="var">n</span> - <span class="num">2</span>);
+}
+console.<span class="fn">log</span>(<span class="fn">fib</span>(<span class="num">40</span>));  <span class="cmt">// ~1 second</span>
+
+<span class="cmt">// ─── Fibonacci WITH memoization: O(n) ───</span>
+<span class="kw">const</span> <span class="var">fibMemo</span> = <span class="fn">memoize</span>(<span class="kw">function</span> <span class="fn">fib</span>(<span class="var">n</span>) {
+  <span class="kw">if</span> (<span class="var">n</span> <= <span class="num">1</span>) <span class="kw">return</span> <span class="var">n</span>;
+  <span class="kw">return</span> <span class="var">fibMemo</span>(<span class="var">n</span> - <span class="num">1</span>) + <span class="var">fibMemo</span>(<span class="var">n</span> - <span class="num">2</span>);
+});
+console.<span class="fn">log</span>(<span class="var">fibMemo</span>(<span class="num">40</span>));  <span class="cmt">// instant!</span>
+
+<span class="cmt">// ─── Manual memoization (closure-based) ───</span>
+<span class="kw">function</span> <span class="fn">fibClosure</span>() {
+  <span class="kw">const</span> <span class="var">memo</span> = { <span class="num">0</span>: <span class="num">0</span>, <span class="num">1</span>: <span class="num">1</span> };
+  <span class="kw">return function</span> <span class="fn">f</span>(<span class="var">n</span>) {
+    <span class="kw">if</span> (<span class="var">memo</span>[<span class="var">n</span>] !== <span class="kw">undefined</span>) <span class="kw">return</span> <span class="var">memo</span>[<span class="var">n</span>];
+    <span class="var">memo</span>[<span class="var">n</span>] = <span class="fn">f</span>(<span class="var">n</span> - <span class="num">1</span>) + <span class="fn">f</span>(<span class="var">n</span> - <span class="num">2</span>);
+    <span class="kw">return</span> <span class="var">memo</span>[<span class="var">n</span>];
+  };
+}
+<span class="kw">const</span> <span class="var">fastFib</span> = <span class="fn">fibClosure</span>();
+console.<span class="fn">log</span>(<span class="var">fastFib</span>(<span class="num">100</span>));  <span class="out">// 354224848179262000000 (instant)</span></pre>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"Closure + Cache = Memoization."</em> The cache (Map/Object) lives inside a closure so it persists across calls but stays private. Always verify the function is <strong>pure</strong> before memoizing.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 17 — GARBAGE COLLECTION & EC CLEANUP ══════ -->
+  <div class="slide" id="s17">
+    <div class="slide-header">
+      <span class="topic-badge">17</span>
+      <h1>Garbage Collection &amp; Execution Context Cleanup</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-red">
+          <h3>How GC Relates to Execution Contexts</h3>
+          <ul>
+            <li>When a Function EC is <strong>popped off</strong> the call stack, its local variables become eligible for garbage collection</li>
+            <li><strong>Exception:</strong> If a closure references those variables, they are <strong>NOT collected</strong></li>
+            <li>V8 uses <strong>Mark-and-Sweep</strong> algorithm — marks reachable objects, sweeps unreachable ones</li>
+            <li>Generational GC: <strong>Young Gen</strong> (short-lived objects) and <strong>Old Gen</strong> (survivors)</li>
+          </ul>
+        </div>
+        <div class="card accent-green">
+          <h3>Common Memory Leak Patterns</h3>
+          <ul>
+            <li><strong>Accidental globals:</strong> forgetting <code>var/let/const</code> creates global variables (never GC'd)</li>
+            <li><strong>Forgotten timers:</strong> <code>setInterval</code> without <code>clearInterval</code></li>
+            <li><strong>Detached DOM nodes:</strong> removed from DOM but referenced in JS</li>
+            <li><strong>Closures holding large objects:</strong> closure keeps the entire scope alive</li>
+            <li><strong>Event listeners:</strong> not removed when element is destroyed</li>
+          </ul>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Closure preventing GC ───</span>
+<span class="kw">function</span> <span class="fn">createLeak</span>() {
+  <span class="kw">const</span> <span class="var">hugeArray</span> = <span class="kw">new</span> <span class="cls">Array</span>(<span class="num">1000000</span>).<span class="fn">fill</span>(<span class="str">"data"</span>);
+  <span class="kw">return function</span>() {
+    console.<span class="fn">log</span>(<span class="var">hugeArray</span>.length);  <span class="cmt">// hugeArray is never GC'd!</span>
+  };
+}
+<span class="kw">const</span> <span class="var">leakyFn</span> = <span class="fn">createLeak</span>();
+<span class="cmt">// hugeArray stays in memory as long as leakyFn exists</span>
+
+<span class="cmt">// ─── Fix: null the reference when done ───</span>
+<span class="kw">let</span> <span class="var">fn</span> = <span class="fn">createLeak</span>();
+<span class="fn">fn</span>();           <span class="cmt">// use it</span>
+<span class="var">fn</span> = <span class="kw">null</span>;      <span class="cmt">// now hugeArray can be GC'd</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// ─── WeakRef / FinalizationRegistry (modern GC control) ───</span>
+<span class="kw">let</span> <span class="var">bigObj</span> = { <span class="var">data</span>: <span class="kw">new</span> <span class="cls">Array</span>(<span class="num">1e6</span>) };
+<span class="kw">const</span> <span class="var">weakRef</span> = <span class="kw">new</span> <span class="cls">WeakRef</span>(<span class="var">bigObj</span>);
+
+<span class="var">bigObj</span> = <span class="kw">null</span>;  <span class="cmt">// eligible for GC now</span>
+
+<span class="cmt">// Later: check if still alive</span>
+<span class="kw">const</span> <span class="var">obj</span> = <span class="var">weakRef</span>.<span class="fn">deref</span>();
+<span class="kw">if</span> (<span class="var">obj</span>) {
+  console.<span class="fn">log</span>(<span class="str">"Still alive"</span>);
+} <span class="kw">else</span> {
+  console.<span class="fn">log</span>(<span class="str">"Garbage collected"</span>);
+}
+
+<span class="cmt">// FinalizationRegistry: callback when object is GC'd</span>
+<span class="kw">const</span> <span class="var">registry</span> = <span class="kw">new</span> <span class="cls">FinalizationRegistry</span>((<span class="var">msg</span>) => {
+  console.<span class="fn">log</span>(<span class="str">"Cleaned up:"</span>, <span class="var">msg</span>);
+});
+<span class="var">registry</span>.<span class="fn">register</span>(<span class="var">bigObj</span>, <span class="str">"my-big-object"</span>);</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 18 — COMPLETE EXECUTION MODEL DIAGRAM ══════ -->
+  <div class="slide" id="s18">
+    <div class="slide-header">
+      <span class="topic-badge">18</span>
+      <h1>Complete JavaScript Execution Model</h1>
+    </div>
+    <div class="content">
+      <div class="exec-flow">
+        <div class="ef-step">
+          <div class="ef-phase">SOURCE</div>
+          <div class="ef-box yellow">JavaScript Source Code (.js file)</div>
+          <div class="ef-note">Your code file</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase">PARSE</div>
+          <div class="ef-box orange">Parser → Abstract Syntax Tree (AST)</div>
+          <div class="ef-note">Tokenizing + parsing syntax</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase">COMPILE</div>
+          <div class="ef-box red">Interpreter (Ignition) → Bytecode</div>
+          <div class="ef-note">V8: JIT compilation, not pure interpretation</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase">OPTIMIZE</div>
+          <div class="ef-box pink">Optimizing Compiler (TurboFan) → Machine Code</div>
+          <div class="ef-note">Hot functions get optimized; de-optimized if assumptions fail</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase">EXECUTE</div>
+          <div class="ef-box green">Global EC Created → Memory Phase → Code Phase</div>
+          <div class="ef-note">Phase 1: allocate memory, Phase 2: execute line by line</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase">STACK</div>
+          <div class="ef-box blue">Call Stack manages nested ECs (GEC + FECs)</div>
+          <div class="ef-note">Push on invoke, pop on return</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase">ASYNC</div>
+          <div class="ef-box purple">Web APIs → Queues → Event Loop → Call Stack</div>
+          <div class="ef-note">Microtask Queue (Promises) → Callback Queue (timers)</div>
+        </div>
+        <div class="ef-arrow">↓</div>
+        <div class="ef-step">
+          <div class="ef-phase">CLEANUP</div>
+          <div class="ef-box cyan">Garbage Collector (Mark-and-Sweep)</div>
+          <div class="ef-note">Reclaims unreachable objects; closures prevent GC</div>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> <em>"Parse → Compile → Execute (Memory+Code) → Stack → Event Loop → GC"</em> — this is the complete pipeline. Know this flow and you can answer any "how does JS work internally" question.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 19 — TRICKY OUTPUT QUESTIONS ══════ -->
+  <div class="slide" id="s19">
+    <div class="slide-header">
+      <span class="topic-badge">19</span>
+      <h1>Tricky Output Questions — Test Your Understanding</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Question 1: Hoisting + Overwrite ───</span>
+<span class="kw">var</span> <span class="var">a</span> = <span class="num">1</span>;
+<span class="kw">function</span> <span class="fn">a</span>() { <span class="kw">return</span> <span class="num">2</span>; }
+console.<span class="fn">log</span>(<span class="kw">typeof</span> <span class="var">a</span>);
+
+<span class="out">// Output: "number"</span>
+<span class="cmt">// Phase 1: a = fn (function hoisted)</span>
+<span class="cmt">// Phase 2: a = 1 (var assignment overwrites)</span>
+
+<span class="cmt">// ─── Question 2: Hoisting order ───</span>
+console.<span class="fn">log</span>(<span class="var">foo</span>);
+<span class="kw">var</span> <span class="var">foo</span> = <span class="str">"hello"</span>;
+<span class="kw">function</span> <span class="fn">foo</span>() { <span class="kw">return</span> <span class="num">1</span>; }
+
+<span class="out">// Output: ƒ foo() { return 1; }</span>
+<span class="cmt">// Function declaration is hoisted OVER var</span>
+<span class="cmt">// var foo is hoisted as undefined, then overwritten by function</span>
+<span class="cmt">// At line 1, foo is still the function (assignment hasn't run)</span>
+
+<span class="cmt">// ─── Question 3: IIFE + closure ───</span>
+<span class="kw">for</span> (<span class="kw">var</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> < <span class="num">3</span>; <span class="var">i</span>++) {
+  (<span class="kw">function</span>(<span class="var">j</span>) {
+    <span class="fn">setTimeout</span>(() => console.<span class="fn">log</span>(<span class="var">j</span>), <span class="num">100</span>);
+  })(<span class="var">i</span>);
+}
+<span class="out">// Output: 0, 1, 2</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// ─── Question 4: typeof + TDZ ───</span>
+console.<span class="fn">log</span>(<span class="kw">typeof</span> <span class="var">undeclared</span>);
+<span class="out">// "undefined"</span>  <span class="cmt">← typeof never throws for undeclared vars!</span>
+
+console.<span class="fn">log</span>(<span class="kw">typeof</span> <span class="var">x</span>);
+<span class="kw">let</span> <span class="var">x</span> = <span class="num">10</span>;
+<span class="out">// ReferenceError!</span>  <span class="cmt">← BUT typeof DOES throw for TDZ!</span>
+
+<span class="cmt">// ─── Question 5: this in arrow vs regular ───</span>
+<span class="kw">const</span> <span class="var">obj</span> = {
+  <span class="var">name</span>: <span class="str">"Nitin"</span>,
+  <span class="fn">regular</span>: <span class="kw">function</span>() { <span class="kw">return</span> <span class="kw">this</span>.<span class="var">name</span>; },
+  <span class="fn">arrow</span>: () => <span class="kw">this</span>.<span class="var">name</span>,
+};
+console.<span class="fn">log</span>(<span class="var">obj</span>.<span class="fn">regular</span>());  <span class="out">// "Nitin"</span>
+console.<span class="fn">log</span>(<span class="var">obj</span>.<span class="fn">arrow</span>());    <span class="out">// undefined</span>
+<span class="cmt">// Arrow function 'this' = lexical (window/global)</span>
+
+<span class="cmt">// ─── Question 6: Closure + setTimeout ───</span>
+<span class="kw">function</span> <span class="fn">test</span>() {
+  <span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> < <span class="num">3</span>; <span class="var">i</span>++) {
+    <span class="fn">setTimeout</span>(() => console.<span class="fn">log</span>(<span class="var">i</span>), <span class="num">0</span>);
+  }
+}
+<span class="fn">test</span>();
+<span class="out">// Output: 0, 1, 2</span>
+<span class="cmt">// let is block-scoped: each iteration creates new binding</span></pre>
+        </div>
+      </div>
+      <div class="memo-tip">
+        <span class="memo-icon">🧠</span>
+        <strong>Memoization Tip:</strong> For output questions, always apply the two-phase model: <em>first run Memory Phase (what gets hoisted and how), then run Code Phase line-by-line.</em>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 20 — INTERVIEW QUESTIONS PART 1 ══════ -->
+  <div class="slide" id="s20">
+    <div class="slide-header">
+      <span class="topic-badge">20</span>
+      <h1>Interview Questions — Execution Context &amp; Call Stack</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q1: What is an Execution Context? How many types are there?</div>
+            <div class="iq-a">An Execution Context is the environment in which JS code is evaluated and executed. It has two components: Memory (Variable Environment) and Code (Thread of Execution). There are three types: <strong>Global EC</strong> (created once, sets up <code>window</code>/<code>global</code> and <code>this</code>), <strong>Function EC</strong> (created on every function invocation), and <strong>Eval EC</strong> (created inside <code>eval()</code> — avoid using).</div>
+          </div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q2: What are the two phases of an Execution Context?</div>
+            <div class="iq-a"><strong>Phase 1 — Memory Creation:</strong> Engine scans the code and allocates memory. <code>var</code> → <code>undefined</code>, function declarations → full body, <code>let</code>/<code>const</code> → TDZ. <strong>Phase 2 — Code Execution:</strong> Code runs line-by-line. Variables get their actual values. Function invocations create new ECs.</div>
+          </div>
+          <div class="iq-item">
+            <div class="iq-q">Q3: What is the Call Stack? Why is it important?</div>
+            <div class="iq-a">The Call Stack is a LIFO data structure that manages the order of Execution Contexts. GEC is pushed first. Each function call pushes a new FEC. When a function returns, its EC is popped. It ensures JS executes code in the correct order and enables stack traces for debugging. Also called Execution Context Stack, Program Stack, or Runtime Stack.</div>
+          </div>
+        </div>
+        <div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q4: Why does <code>var</code> behave differently from <code>let</code>/<code>const</code> during hoisting?</div>
+            <div class="iq-a"><code>var</code> is hoisted and initialized to <code>undefined</code> during Memory Phase, so accessing it before declaration gives <code>undefined</code>. <code>let</code>/<code>const</code> are also hoisted (memory is allocated) but are NOT initialized — they exist in the <strong>Temporal Dead Zone (TDZ)</strong> from the start of the block until the declaration line. Accessing them in TDZ throws <code>ReferenceError</code>.</div>
+          </div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q5: What happens when the Call Stack overflows?</div>
+            <div class="iq-a">A stack overflow occurs when too many ECs are pushed without being popped — typically from infinite recursion with no base case. The browser throws <code>RangeError: Maximum call stack size exceeded</code>. Stack size varies: ~10K–25K frames depending on the engine.</div>
+          </div>
+          <div class="iq-item">
+            <div class="iq-q">Q6: Explain the Scope Chain with an example.</div>
+            <div class="iq-a">When a variable is accessed, JS looks in the current scope first. If not found, it follows the reference to the parent's Lexical Environment, then the grandparent's, up to Global. This chain = Scope Chain. It's determined at <strong>write time</strong> (lexically), not at call time. A function can access variables from any ancestor scope but not from sibling or child scopes.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 21 — INTERVIEW QUESTIONS PART 2 ══════ -->
+  <div class="slide" id="s21">
+    <div class="slide-header">
+      <span class="topic-badge">21</span>
+      <h1>Interview Questions — Event Loop, Closures &amp; Advanced</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q7: What is the difference between the Microtask Queue and the Callback Queue?</div>
+            <div class="iq-a"><strong>Microtask Queue:</strong> Holds callbacks from Promises (<code>.then</code>, <code>.catch</code>, <code>.finally</code>), <code>queueMicrotask()</code>, and <code>MutationObserver</code>. It has <strong>higher priority</strong> — the event loop drains it completely before picking from the Callback Queue. <strong>Callback Queue (Task Queue):</strong> Holds callbacks from <code>setTimeout</code>, <code>setInterval</code>, DOM events. One task is processed per event loop iteration (after all microtasks).</div>
+          </div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q8: Can microtasks starve macrotasks? Give an example.</div>
+            <div class="iq-a">Yes! If a microtask keeps adding new microtasks, the microtask queue never empties, and no macrotask (setTimeout, UI rendering) ever runs. Example: <code>function loop() { Promise.resolve().then(loop); } loop();</code> — this freezes the browser because the event loop is stuck draining microtasks infinitely.</div>
+          </div>
+          <div class="iq-item">
+            <div class="iq-q">Q9: Explain closures. Are they a feature or a side effect?</div>
+            <div class="iq-a">A closure is a function that retains access to its lexical scope's variables even after the outer function has returned. It is a <strong>deliberate feature</strong> of JS, not a side effect. It exists because functions carry a reference to their Lexical Environment (scope chain). Use cases: data privacy, memoization, currying, module pattern, React hooks.</div>
+          </div>
+        </div>
+        <div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q10: What happens at the <code>await</code> keyword internally?</div>
+            <div class="iq-a"><code>await</code> pauses the async function's execution. Internally, it wraps everything after the <code>await</code> in a <code>.then()</code> callback. The async function's EC is <strong>popped off the call stack</strong>, allowing other synchronous code to run. When the awaited promise resolves, the continuation is placed in the <strong>Microtask Queue</strong> and re-enters the call stack via the event loop.</div>
+          </div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q11: What is the Temporal Dead Zone (TDZ) and why does it exist?</div>
+            <div class="iq-a">TDZ is the period between entering a scope and the actual declaration of a <code>let</code>/<code>const</code> variable. The variable is hoisted (the engine knows it exists) but is uninitialized. Accessing it throws <code>ReferenceError</code>. TDZ exists to <strong>catch bugs early</strong> — using a variable before declaration is almost always an error. It's a design improvement over <code>var</code>'s silent <code>undefined</code>.</div>
+          </div>
+          <div class="iq-item">
+            <div class="iq-q">Q12: How does JavaScript achieve async behavior if it's single-threaded?</div>
+            <div class="iq-a">JS itself is single-threaded (one call stack), but the <strong>runtime environment</strong> (browser/Node.js) provides Web APIs (setTimeout, fetch, DOM events) that run on separate threads. When these operations complete, their callbacks are placed in the appropriate queue (Microtask or Callback). The <strong>Event Loop</strong> transfers them to the call stack when it's empty. So async behavior is achieved by the <em>environment</em>, not the language itself.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 22 — INTERVIEW QUESTIONS PART 3 ══════ -->
+  <div class="slide" id="s22">
+    <div class="slide-header">
+      <span class="topic-badge">22</span>
+      <h1>Interview Questions — Senior-Level &amp; Gotchas</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q13: What is the output? <code>console.log(typeof typeof 1)</code></div>
+            <div class="iq-a"><code>"string"</code>. <code>typeof 1</code> → <code>"number"</code> (a string). <code>typeof "number"</code> → <code>"string"</code>. <code>typeof</code> always returns a string, so chaining it always yields <code>"string"</code>.</div>
+          </div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q14: Why is <code>setTimeout(fn, 0)</code> not truly 0ms?</div>
+            <div class="iq-a">Because <code>setTimeout</code> doesn't execute on the call stack directly. The callback goes to the Web API → after 0ms to the Callback Queue → the Event Loop only pushes it to the call stack <strong>when the stack is empty AND all microtasks are processed</strong>. The HTML spec also mandates a minimum delay of 4ms for nested timeouts (after 5+ levels).</div>
+          </div>
+          <div class="iq-item">
+            <div class="iq-q">Q15: What is the difference between <code>undefined</code> and <code>not defined</code>?</div>
+            <div class="iq-a"><code>undefined</code>: Memory is allocated but no value is assigned yet (e.g., <code>var x;</code> during Memory Phase, <code>x</code> is <code>undefined</code>). <code>not defined</code>: The variable was never declared — no memory was ever allocated. Accessing it throws <code>ReferenceError: x is not defined</code>. They are fundamentally different: <code>undefined</code> is a value, <code>not defined</code> is an error.</div>
+          </div>
+        </div>
+        <div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q16: How does V8 optimize JavaScript execution?</div>
+            <div class="iq-a">V8 uses a <strong>JIT (Just-In-Time) compilation</strong> pipeline: (1) <strong>Parser</strong> creates an AST, (2) <strong>Ignition</strong> (interpreter) generates bytecode for quick startup, (3) <strong>TurboFan</strong> (optimizing compiler) identifies "hot" functions and compiles them to highly optimized machine code. If assumptions (like variable types) are violated, it <strong>deoptimizes</strong> back to bytecode. This is why consistent types improve performance.</div>
+          </div>
+          <div class="iq-item" style="margin-bottom:14px;">
+            <div class="iq-q">Q17: Explain "JavaScript is an interpreted or compiled language?"</div>
+            <div class="iq-a">Modern JS is <strong>neither purely interpreted nor purely compiled</strong> — it uses <strong>JIT compilation</strong>. Initially, code is interpreted (Ignition → bytecode). Hot code paths are then compiled to optimized machine code (TurboFan). This gives the fast startup of interpretation with the performance of compilation. The spec doesn't mandate either approach.</div>
+          </div>
+          <div class="iq-item">
+            <div class="iq-q">Q18: What is memoization? Implement a generic memoize function.</div>
+            <div class="iq-a">Memoization caches function results so repeated calls with the same arguments return instantly. Implementation: wrap the function in a closure that maintains a <code>Map</code> cache. Key = serialized arguments, value = result. Return cached result on hit, compute and cache on miss. Only works for <strong>pure functions</strong>. See Slide 16 for the implementation.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 23 — MEMOIZATION CHEAT SHEET ══════ -->
+  <div class="slide" id="s23">
+    <div class="slide-header">
+      <span class="topic-badge">23</span>
+      <h1>Memoization Cheat Sheet — Quick Recall Tips</h1>
+    </div>
+    <div class="content">
+      <div class="three-col">
+        <div class="card accent-yellow">
+          <h3>🧠 Execution Context</h3>
+          <ul>
+            <li><strong>EC = Memory + Code</strong></li>
+            <li>Phase 1: Scan &amp; Allocate</li>
+            <li>Phase 2: Execute line-by-line</li>
+            <li>GEC: one per program</li>
+            <li>FEC: one per invocation</li>
+          </ul>
+        </div>
+        <div class="card accent-green">
+          <h3>🧠 Hoisting</h3>
+          <ul>
+            <li><code>var</code> → <code>undefined</code></li>
+            <li><code>function</code> → full body</li>
+            <li><code>let/const</code> → TDZ</li>
+            <li>Function expr/arrow → like <code>var</code></li>
+            <li>Functions hoist OVER <code>var</code></li>
+          </ul>
+        </div>
+        <div class="card accent-blue">
+          <h3>🧠 Call Stack</h3>
+          <ul>
+            <li>LIFO structure</li>
+            <li>GEC at bottom, always</li>
+            <li>Push on invoke, pop on return</li>
+            <li>Stack trace = call stack snapshot</li>
+            <li>Overflow = infinite recursion</li>
+          </ul>
+        </div>
+      </div>
+      <div class="three-col">
+        <div class="card accent-purple">
+          <h3>🧠 Scope Chain</h3>
+          <ul>
+            <li>Local → Parent → ... → Global</li>
+            <li>Determined at write-time (lexical)</li>
+            <li>Not at call-time</li>
+            <li>Closure = function + scope chain</li>
+          </ul>
+        </div>
+        <div class="card accent-cyan">
+          <h3>🧠 Event Loop</h3>
+          <ul>
+            <li>Microtask &gt; Macrotask</li>
+            <li>Microtask: Promise, queueMicrotask</li>
+            <li>Macrotask: setTimeout, setInterval</li>
+            <li>Stack empty? → drain microtasks → 1 macrotask → repeat</li>
+          </ul>
+        </div>
+        <div class="card accent-pink">
+          <h3>🧠 Closures</h3>
+          <ul>
+            <li>Function + Lexical Scope</li>
+            <li>Live reference, not snapshot</li>
+            <li>Use: privacy, memoization, currying</li>
+            <li><code>let</code> in loop = separate closure per iteration</li>
+          </ul>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card accent-orange">
+          <h3>🧠 Interview Quick Answers</h3>
+          <ul>
+            <li><code>typeof typeof x</code> → always <code>"string"</code></li>
+            <li><code>setTimeout(fn, 0)</code> ≠ immediate (goes through queue)</li>
+            <li><code>undefined</code> = value, <code>not defined</code> = no memory allocated</li>
+            <li><code>const obj = {}</code> → object is mutable, reference is not</li>
+            <li>Arrow functions inherit <code>this</code> lexically</li>
+          </ul>
+        </div>
+        <div class="card accent-red">
+          <h3>🧠 Performance Tips</h3>
+          <ul>
+            <li>Use consistent types → V8 optimizes (hidden classes)</li>
+            <li>Avoid <code>delete obj.key</code> → breaks hidden class optimization</li>
+            <li>Avoid <code>arguments</code> → use rest params <code>...args</code></li>
+            <li>Avoid <code>eval()</code> and <code>with</code> → deoptimizes scope</li>
+            <li>Memoize pure, expensive functions (closure + Map)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SLIDE 24 — DO's AND DON'Ts ══════ -->
+  <div class="slide" id="s24">
+    <div class="slide-header">
+      <span class="topic-badge">24</span>
+      <h1>Best Practices — Do's &amp; Don'ts</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-green">
+          <h3>✅ DO</h3>
+          <ul>
+            <li>Use <code>const</code> by default, <code>let</code> when reassignment is needed</li>
+            <li>Understand the two-phase model before debugging hoisting issues</li>
+            <li>Use <code>console.dir(fn)</code> to inspect <code>[[Scopes]]</code> and verify closures</li>
+            <li>Memoize expensive pure functions with a <code>Map</code>-based cache</li>
+            <li>Use <code>let</code> in loops when callbacks depend on loop variable</li>
+            <li>Prefer <code>async/await</code> over nested <code>.then()</code> chains</li>
+            <li>Clear timers, listeners, and subscriptions to prevent memory leaks</li>
+            <li>Use <code>WeakMap</code>/<code>WeakRef</code> for caches that shouldn't prevent GC</li>
+            <li>Use DevTools Performance/Memory tabs to profile EC creation overhead</li>
+            <li>Keep functions small — fewer local variables per EC = less memory</li>
+          </ul>
+        </div>
+        <div class="card accent-red">
+          <h3>❌ DON'T</h3>
+          <ul>
+            <li>Don't use <code>var</code> in modern code — it leaks out of blocks</li>
+            <li>Don't assume <code>setTimeout(fn, 0)</code> runs immediately</li>
+            <li>Don't create closures over large objects unnecessarily</li>
+            <li>Don't use <code>eval()</code> — it defeats scope optimization and is a security risk</li>
+            <li>Don't rely on hoisting for code readability — always declare before use</li>
+            <li>Don't mutate objects/arrays when <code>const</code> gives a false sense of immutability</li>
+            <li>Don't write deeply recursive functions without considering stack limits</li>
+            <li>Don't add microtasks inside microtasks infinitely (starves macrotasks &amp; UI)</li>
+            <li>Don't ignore <code>ReferenceError</code> vs <code>TypeError</code> — they mean different things</li>
+            <li>Don't memoize impure functions (side effects, random, time-dependent)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// ✅ Best practice: Modern, clean JavaScript</span>
+<span class="kw">const</span> <span class="var">API_URL</span> = <span class="str">"https://api.example.com/users"</span>;
+
+<span class="kw">const</span> <span class="fn">fetchUsers</span> = <span class="kw">async</span> () => {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> <span class="var">response</span> = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="var">API_URL</span>);
+    <span class="kw">if</span> (!<span class="var">response</span>.ok) <span class="kw">throw new</span> <span class="cls">Error</span>(<span class="str">`HTTP </span>${<span class="var">response</span>.status}<span class="str">`</span>);
+    <span class="kw">return await</span> <span class="var">response</span>.<span class="fn">json</span>();
+  } <span class="kw">catch</span> (<span class="var">err</span>) {
+    console.<span class="fn">error</span>(<span class="str">"Fetch failed:"</span>, <span class="var">err</span>.message);
+    <span class="kw">return</span> [];
+  }
+};
+
+<span class="cmt">// ✅ Memoized version (closure + WeakMap for cache control)</span>
+<span class="kw">const</span> <span class="fn">memoizedFetch</span> = (() => {
+  <span class="kw">const</span> <span class="var">cache</span> = <span class="kw">new</span> <span class="cls">Map</span>();
+  <span class="kw">return async</span> (<span class="var">url</span>) => {
+    <span class="kw">if</span> (<span class="var">cache</span>.<span class="fn">has</span>(<span class="var">url</span>)) <span class="kw">return</span> <span class="var">cache</span>.<span class="fn">get</span>(<span class="var">url</span>);
+    <span class="kw">const</span> <span class="var">data</span> = <span class="kw">await</span> (<span class="kw">await</span> <span class="fn">fetch</span>(<span class="var">url</span>)).<span class="fn">json</span>();
+    <span class="var">cache</span>.<span class="fn">set</span>(<span class="var">url</span>, <span class="var">data</span>);
+    <span class="kw">return</span> <span class="var">data</span>;
+  };
+})();</pre>
+      </div>
+    </div>
+  </div>
+
+</div><!-- #deck -->
+
+<!-- NAV -->
+<div id="nav">
+  <button id="btn-prev" onclick="go(-1)" disabled>&#8592;</button>
+  <span id="counter">1 / 25</span>
+  <button id="btn-next" onclick="go(1)">&#8594;</button>
+</div>
+<div id="hint">← → Arrow keys to navigate</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total  = slides.length;
+  let current  = 0;
+
+  function show(n) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(n, total - 1));
+    slides[current].classList.add('active');
+    document.getElementById('counter').textContent = (current + 1) + ' / ' + total;
+    document.getElementById('btn-prev').disabled = current === 0;
+    document.getElementById('btn-next').disabled = current === total - 1;
+    document.getElementById('progress-bar').style.width = ((current / (total - 1)) * 100) + '%';
+  }
+
+  function go(dir) { show(current + dir); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  go(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    go(-1);
+  });
+
+  show(0);
+</script>
+</body>
+</html>
